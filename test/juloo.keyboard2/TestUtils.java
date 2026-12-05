@@ -24,6 +24,19 @@ public final class TestUtils
     return kv;
   }
 
+  /** A tap on a 100-pixel key centered at x=50, with one neighbor on each side. */
+  public static WordTouchEvidence letterTap(String word, int index, float x, char left, char right)
+  {
+    char letter = word.charAt(index);
+    WordTouchEvidence.Capture capture = new WordTouchEvidence.Capture(letter, x, 40f, 100f, 80f);
+    capture.consider(left, -100f, 0f, 100f, 80f);
+    capture.consider(letter, 0f, 0f, 100f, 80f);
+    capture.consider(right, 100f, 0f, 100f, 80f);
+    WordTouchEvidence.LetterTap[] taps = new WordTouchEvidence.LetterTap[word.length()];
+    taps[index] = capture.finish();
+    return new WordTouchEvidence(taps);
+  }
+
   public static KeyValue key(String s)
   {
     return KeyValue.getKeyByName(s);

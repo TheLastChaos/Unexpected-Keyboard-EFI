@@ -26,6 +26,9 @@ public final class KeyValue implements Comparable<KeyValue>
     SWITCH_VOICE_TYPING_CHOOSER,
     HIDE_SELF,
     CHANGE_DICTIONARY,
+    SWITCH_SYMBOLS,
+    SWITCH_LANGUAGE_FORWARD,
+    SWITCH_LANGUAGE_BACKWARD,
   }
 
   // Must be evaluated in the reverse order of their values.
@@ -85,6 +88,10 @@ public final class KeyValue implements Comparable<KeyValue>
     SELECTION_CANCEL,
     SPACE_BAR,
     BACKSPACE,
+    ACCENT_PREVIOUS_ACUTE,
+    ACCENT_PREVIOUS_CARON,
+    SELECT_WORD,
+    SPACE_TRACKPAD,
   }
 
   public static enum Placeholder
@@ -643,12 +650,15 @@ public final class KeyValue implements Comparable<KeyValue>
       case "config": return CONFIG;
       case "switch_text": return eventKey("ABC", Event.SWITCH_TEXT, FLAG_SMALLER_FONT);
       case "switch_numeric": return eventKey("123+", Event.SWITCH_NUMERIC, FLAG_SMALLER_FONT);
+      case "switch_symbols": return eventKey("123", Event.SWITCH_SYMBOLS, FLAG_SMALLER_FONT);
       case "switch_emoji": return eventKey(0xE001, Event.SWITCH_EMOJI, FLAG_SMALLER_FONT);
       case "switch_back_emoji": return eventKey("ABC", Event.SWITCH_BACK_EMOJI, 0);
       case "switch_clipboard": return eventKey(0xE017, Event.SWITCH_CLIPBOARD, 0);
       case "switch_back_clipboard": return eventKey("ABC", Event.SWITCH_BACK_CLIPBOARD, 0);
       case "switch_forward": return eventKey(0xE013, Event.SWITCH_FORWARD, FLAG_SMALLER_FONT);
       case "switch_backward": return eventKey(0xE014, Event.SWITCH_BACKWARD, FLAG_SMALLER_FONT);
+      case "switch_language_forward": return eventKey(0xE013, Event.SWITCH_LANGUAGE_FORWARD, FLAG_SMALLER_FONT);
+      case "switch_language_backward": return eventKey(0xE014, Event.SWITCH_LANGUAGE_BACKWARD, FLAG_SMALLER_FONT);
       case "switch_greekmath": return eventKey("πλ∇¬", Event.SWITCH_GREEKMATH, FLAG_SMALLER_FONT);
       case "change_method": return CHANGE_METHOD;
       case "change_method_prev": return CHANGE_METHOD_PREV;
@@ -697,6 +707,7 @@ public final class KeyValue implements Comparable<KeyValue>
       case "\\t": return charKey("\\t", '\t', 0); // Send the tab character
       case "\\n": return charKey("\\n", '\n', 0); // Send the newline character
       case "space": return editingKey(0xE00D, Editing.SPACE_BAR, FLAG_SMALLER_FONT | FLAG_GREYED);
+      case "space_trackpad": return editingKey(0xE00D, Editing.SPACE_TRACKPAD, FLAG_SMALLER_FONT | FLAG_GREYED);
       case "nbsp": return charKey("\u237d", '\u00a0', FLAG_SMALLER_FONT);
       case "nnbsp": return charKey("\u2423", '\u202F', FLAG_SMALLER_FONT);
 
@@ -746,10 +757,13 @@ public final class KeyValue implements Comparable<KeyValue>
 
       /* Editing keys */
       case "backspace": return editingKey(0xE011, Editing.BACKSPACE, 0);
+      case "accent_previous_acute": return editingKey("´", Editing.ACCENT_PREVIOUS_ACUTE, FLAG_SPECIAL).withFlags(FLAG_SPECIAL);
+      case "accent_previous_caron": return editingKey("ˇ", Editing.ACCENT_PREVIOUS_CARON, FLAG_SPECIAL).withFlags(FLAG_SPECIAL);
       case "copy": return editingKey(0xE030, Editing.COPY, FLAG_SPECIAL);
       case "paste": return editingKey(0xE032, Editing.PASTE, 0);
       case "cut": return editingKey(0xE031, Editing.CUT, FLAG_SPECIAL);
       case "selectAll": return editingKey(0xE033, Editing.SELECT_ALL, FLAG_SPECIAL);
+      case "selectWord": return editingKey("Word", Editing.SELECT_WORD, FLAG_SMALLER_FONT | FLAG_SPECIAL);
       case "shareText": return editingKey(0xE034, Editing.SHARE, FLAG_SPECIAL);
       case "pasteAsPlainText": return editingKey(0xE035, Editing.PASTE_PLAIN, 0);
       case "undo": return editingKey(0xE036, Editing.UNDO, 0);

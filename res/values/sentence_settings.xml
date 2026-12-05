@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="czech_sentence_settings_title">Sentence correction</string>
+  <string name="czech_sentence_settings_enabled_summary">Suggest sentence corrections on this device. Tap a suggestion to apply it.</string>
+  <string name="suggestion_text_size_title">Suggestion text size</string>
+  <string name="suggestion_text_size_summary">%s sp</string>
+  <string name="sentence_suggestion_count_title">Maximum sentence suggestions</string>
+  <string-array name="sentence_suggestion_count_values" translatable="false">
+    <item>1</item>
+    <item>2</item>
+    <item>3</item>
+  </string-array>
+  <string name="czech_sentence_settings_needs_pack">Install a sentence model pack to enable corrections.</string>
+  <string name="sentence_pack_management_title">Sentence model packs</string>
+  <string name="sentence_pack_management_summary">Choose the language to assign a model pack.</string>
+  <string name="sentence_pack_language_czech">Czech</string>
+  <string name="sentence_pack_language_english">English</string>
+  <string name="sentence_pack_not_installed">Model pack not installed</string>
+  <string name="czech_sentence_pack_download">Download model pack</string>
+  <string name="czech_sentence_pack_download_summary">Install an inference-ready pack from an HTTPS URL using its SHA-256 checksum.</string>
+  <string name="czech_sentence_pack_import">Import model pack</string>
+  <string name="czech_sentence_pack_import_summary">Install an inference-ready pack from a file on this device.</string>
+  <string name="czech_sentence_pack_account">Model and license</string>
+  <string name="czech_sentence_pack_attribution">ufal/transformer-base-geccc-mate by Seznam.cz and Charles University (MFF, ÚFAL). Czech PDT tokenizer model from Universal Dependencies 2.5. CC BY-NC-SA 4.0.</string>
+  <string name="sentence_pack_english_attribution">gotutiyan/gec-bart-base by gotutiyan (MIT), based on BART by Meta AI (Apache 2.0).</string>
+  <string name="czech_sentence_pack_url">HTTPS pack URL</string>
+  <string name="czech_sentence_pack_checksum">SHA-256 checksum</string>
+  <string name="czech_sentence_pack_checksum_help">Use the checksum from the trusted pack provider or the conversion output.</string>
+  <string name="czech_sentence_pack_url_invalid">Enter an HTTPS URL.</string>
+  <string name="czech_sentence_pack_checksum_invalid">Enter exactly 64 hexadecimal characters.</string>
+  <string name="czech_sentence_pack_download_button">Download</string>
+  <string name="czech_sentence_pack_installing">Verifying and installing the pack…</string>
+  <string name="czech_sentence_pack_installed">Model pack installed.</string>
+  <string name="czech_sentence_pack_install_success">Model pack installed and sentence correction enabled.</string>
+  <string name="czech_sentence_pack_install_failed">Could not install the model pack. Check the URL and SHA-256 checksum.</string>
+  <string name="czech_sentence_pack_import_failed">Could not import the model pack. Select a complete model ZIP for this language.</string>
+  <string name="czech_sentence_pack_no_picker">No file picker is available.</string>
+</resources>

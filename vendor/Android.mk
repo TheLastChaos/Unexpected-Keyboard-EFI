@@ -15,3 +15,14 @@ LOCAL_LDFLAGS += -Wl,-z,max-page-size=16384
 LOCAL_LDFLAGS += -Wl,--build-id=none
 
 include $(BUILD_SHARED_LIBRARY)
+
+include $(CLEAR_VARS)
+
+LOCAL_MODULE := libudpipe_jni
+LOCAL_SRC_FILES := udpipe_jni.cpp udpipe/udpipe.cpp
+LOCAL_CPP_FEATURES := exceptions rtti
+LOCAL_CPPFLAGS := -std=c++14 -fvisibility=hidden
+LOCAL_SDK_VERSION := 21
+LOCAL_LDFLAGS := -Wl,-z,max-page-size=16384 -Wl,--build-id=none -Wl,--exclude-libs,ALL
+
+include $(BUILD_SHARED_LIBRARY)

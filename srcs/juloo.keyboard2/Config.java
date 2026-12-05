@@ -45,6 +45,9 @@ public final class Config
   public float swipe_dist_px;
   public float slide_step_px;
   public boolean suggestions_enabled;
+  public boolean sentence_correction_enabled;
+  public float suggestion_text_size;
+  public int sentence_suggestion_count;
   public boolean suggestions_add_space;
   // Let the system handle vibration when false.
   public boolean vibrate_custom;
@@ -91,6 +94,7 @@ public final class Config
   public String current_dictionary_name = null; // Internal name for the current dictionary
   /** Whether to show the dictionary switching button in the candidates view. */
   public boolean should_show_dictionary_switch = false;
+  public boolean should_offer_language_switch = false;
   public IKeyEventHandler handler;
   public boolean orientation_landscape = false;
   public boolean foldable_unfolded = false;
@@ -149,6 +153,10 @@ public final class Config
     add_number_row = !number_row.equals("no_number_row");
     number_row_symbols = number_row.equals("symbols");
     suggestions_enabled = _prefs.getBoolean("suggestions", true);
+    sentence_correction_enabled = _prefs.getBoolean("czech_sentence_correction", false);
+    suggestion_text_size = Math.max(10, Math.min(24, _prefs.getInt("suggestion_text_size", 14)));
+    String sentence_count = _prefs.getString("sentence_suggestion_count", "1");
+    sentence_suggestion_count = "3".equals(sentence_count) ? 3 : "2".equals(sentence_count) ? 2 : 1;
     suggestions_add_space = _prefs.getBoolean("suggestions_add_space", true);
     // The baseline for the swipe distance correspond to approximately the
     // width of a key in portrait mode, as most layouts have 10 columns.
@@ -336,6 +344,10 @@ public final class Config
   {
     public void key_down(KeyValue value, boolean is_swipe);
     public void key_up(KeyValue value, Pointers.Modifiers mods);
+    public default void key_up(KeyValue value, Pointers.Modifiers mods, WordTouchEvidence.LetterTap tap)
+    {
+      key_up(value, mods);
+    }
     public void mods_changed(Pointers.Modifiers mods);
     public void suggestion_entered(String text);
   }
@@ -359,15 +371,25 @@ public final class Config
       case 0:
         // Primary, secondary and custom layout options are merged into the new
         // Layouts option. This also sets the default value.
-        List<LayoutsPreference.Layout> l = new ArrayList<LayoutsPreference.Layout>();
-        l.add(migrate_layout(prefs.getString("layout", "system")));
-        String snd_layout = prefs.getString("second_layout", "none");
-        if (snd_layout != null && !snd_layout.equals("none"))
-          l.add(migrate_layout(snd_layout));
-        String custom_layout = prefs.getString("custom_layout", "");
-        if (custom_layout != null && !custom_layout.equals(""))
-          l.add(LayoutsPreference.CustomLayout.parse(custom_layout));
-        LayoutsPreference.save_to_preferences(e, l);
+        if (!prefs.contains("layouts"))
+        {
+          String snd_layout = prefs.getString("second_layout", "none");
+          String custom_layout = prefs.getString("custom_layout", "");
+          boolean has_secondary = snd_layout != null && !snd_layout.equals("none");
+          boolean has_custom = custom_layout != null && !custom_layout.isEmpty();
+          // Direct-boot setup can add this marker before first-run migration.
+          Map<String, ?> existing = prefs.getAll();
+          boolean fresh = existing.isEmpty() ||
+            (existing.size() == 1 && existing.containsKey("need_migration"));
+          String fallback = fresh ? LayoutsPreference.DEFAULT_LAYOUT_NAME : "system";
+          List<LayoutsPreference.Layout> l = new ArrayList<LayoutsPreference.Layout>();
+          l.add(migrate_layout(prefs.getString("layout", fallback)));
+          if (has_secondary)
+            l.add(migrate_layout(snd_layout));
+          if (has_custom)
+            l.add(LayoutsPreference.CustomLayout.parse(custom_layout));
+          LayoutsPreference.save_to_preferences(e, l);
+        }
         // Fallthrough
       case 1:
         boolean add_number_row = prefs.getBoolean("number_row", false);

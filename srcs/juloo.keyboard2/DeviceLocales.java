@@ -15,10 +15,15 @@ public final class DeviceLocales
 
   public static DeviceLocales load(Context ctx)
   {
+    return load(ctx, null);
+  }
+
+  public static DeviceLocales load(Context ctx, InputMethodSubtype selected)
+  {
     InputMethodManager imm =
       (InputMethodManager)ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
     List<Loc> locs = get_installed_locales(ctx.getPackageName(), imm);
-    return new DeviceLocales(locs, current_locale(imm, locs));
+    return new DeviceLocales(locs, selected == null ? current_locale(imm, locs) : new Loc(selected));
   }
 
   /** Extra keys required by all the installed locales. */

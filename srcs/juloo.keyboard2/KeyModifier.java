@@ -181,6 +181,7 @@ public final class KeyModifier
       case Editing:
         switch (k.getEditing())
         {
+          case SPACE_TRACKPAD:
           case SPACE_BAR: r = apply_dead_char(' ', dead_char); break;
         }
         break;
@@ -301,6 +302,7 @@ public final class KeyModifier
     {
       case UNDO: return "redo";
       case PASTE: return "pasteAsPlainText";
+      case SPACE_TRACKPAD:
       case SPACE_BAR: return "nbsp";
       default: return null;
     }
@@ -387,6 +389,7 @@ public final class KeyModifier
       case Editing:
         switch (k.getEditing())
         {
+          case SPACE_TRACKPAD:
           case SPACE_BAR: e = KeyEvent.KEYCODE_SPACE; break;
           default: return k;
         }
@@ -458,6 +461,7 @@ public final class KeyModifier
       case Editing:
         switch (k.getEditing())
         {
+          case SPACE_TRACKPAD:
           case SPACE_BAR: name = "selection_cancel"; break;
         }
         break;
@@ -527,6 +531,7 @@ public final class KeyModifier
       case Editing:
         switch (kv.getEditing())
         {
+          case SPACE_TRACKPAD:
           case SPACE_BAR:
             return combine_hangul_medial(kv, ' ', precomposed);
           default: break;

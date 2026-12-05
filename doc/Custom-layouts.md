@@ -10,6 +10,14 @@ Put initial contents into your file in one of these ways:
 
 When you have prepared suitable XML code in one of these ways, copy it to the clipboard and paste it into Unexpected Keyboard.
 
+## Customize Czech / English (Simple)
+
+In Settings, tap the current layout and select **Czech / English (Simple)** to use it. On this layout, swipe up or down on the spacebar to switch the suggestion language while keeping the same QWERTZ layout. Swipe toward the gear on **123** to open Settings. Under **Show number row**, select **Number row with symbols** to put `! @ # $ % ^ & * ( )` above the letters as shortcuts on `1` through `0`.
+
+Swipe up on **A** to select the word at the cursor and down to select all. Swipe left on Backspace to delete a word. When voice typing is available, swipe diagonally up-left from the Enter, Search, or action key to start dictation. Hold the space bar and drag to move the cursor in any direction. Keep your finger near the edge to continue moving.
+
+To remap a shortcut without rebuilding the app, copy the complete [Czech / English layout XML](../srcs/layouts/latn_qwerty_cs_en.xml). Tap the active layout in Settings, choose **Custom layout**, and replace the editor contents with the copied XML. Change the W key from `<key c="w" swipe="~"/>` to `<key c="w" swipe="°"/>` and tap **OK**. Tapping W still types the letter. Swiping up or down on W inserts °, and ° appears below the letter.
+
 ## XML language overview
 A layout XML file comprises tags that start with `<` and end with `>`.
 * Every layout file starts with this declaration:
@@ -51,6 +59,8 @@ The `<keyboard>`...`</keyboard>` pair follows the declaration tag and encloses t
 
 * `locale_extra_keys`: Whether Unexpected should add language-dependent extra keys from [method.xml](../res/xml/method.xml) to this layout. It accepts `true` or `false`, and defaults to `true`. To disable these automatic additions, specify `locale_extra_keys="false"`.
 
+* Set `extra_keys="false"` to suppress automatic additions from the current language and the **Add keys to keyboard** settings. The layout still provides access to Settings through the gear key.
+
 ## Row
 The `<row>`...`</row>` pair encloses one row on the keyboard. It has the following optional property:
 * `height`: The height of the row: a positive floating-point value.
@@ -67,10 +77,15 @@ The `<key />` tag defines a key on the keyboard. Its position in the sequence of
 ### Taps
 What the key does when tapped is defined by the optional `c` property. For example, `<key c="a" />` defines the "a" key. Unexpected Keyboard provides a legend in the middle of the key.
 
+`c="space_trackpad"` types a space on tap and enables cursor movement while held. It can still have directional shortcuts for quick swipes.
+
 When the Shift modifier is tapped, the "a" key becomes the "A" key and the legend temporarily changes. The Fn modifier makes a different change. You can override this behavior with a modmap (see below).
 
 ### Swipes
-The following optional properties define the effects of swipes:
+
+Set `swipe` to assign a single action to both upward and downward swipes. The action supplies the hint below the primary label. For example, `<key c="c" swipe="copy"/>` types c on tap and copies the selection on either vertical swipe. Set `swipe_up` alongside `swipe` when you need an upward override. For example, `<key c="a" swipe="selectAll" swipe_up="selectWord"/>` selects the word on an upward swipe and selects all on a downward swipe. Use the directional properties below for keys that need sideways or diagonal swipes.
+
+The following optional properties define the effects of directional swipes:
 * `n`, `ne`, `e`, `se`, `s`, `sw`, `w`, `nw`: What the key should do when it is swiped in the direction of that compass point. ("North" means upward and "East" is to the right.)
 <TABLE ALIGN=CENTER>
   <TR>

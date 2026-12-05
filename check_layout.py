@@ -10,10 +10,12 @@ KNOWN_NOT_LAYOUT = set([
     "greekmath", "numeric", "emoji_bottom_row",
     "clipboard_bottom_row" ])
 
-KEY_ATTRIBUTES = set([
-    "key0", "key1", "key2", "key3", "key4", "key5", "key6", "key7", "key8",
-    "c", "nw", "ne", "sw", "se", "w", "e", "n", "s"
+DIRECTIONAL_ATTRIBUTES = set([
+    "key1", "key2", "key3", "key4", "key5", "key6", "key7", "key8",
+    "nw", "ne", "sw", "se", "w", "e", "n", "s"
     ])
+SWIPE_ATTRIBUTES = {"swipe", "swipe_up"}
+KEY_ATTRIBUTES = DIRECTIONAL_ATTRIBUTES | SWIPE_ATTRIBUTES | {"key0", "c"}
 
 # Keys defined in KeyValue.java
 known_keys = set()
@@ -61,6 +63,13 @@ def should_have_role(keys_map, role, keys):
 # Write to [keys], dict of keyvalue to the key elements they appear in
 def parse_row_from_et(row, keys):
     for key_elt in row:
+        if "swipe_up" in key_elt.attrib and (not key_elt.get("swipe_up") or not key_elt.get("swipe")):
+            warn("Upward swipe override requires a nonempty value and a swipe shortcut")
+        if "swipe" in key_elt.attrib:
+            if not key_elt.get("swipe") or not ({"key0", "c"} & key_elt.attrib.keys()):
+                warn("Swipe shortcut requires a nonempty shortcut and a tap key")
+            if (DIRECTIONAL_ATTRIBUTES | {"anticircle"}) & key_elt.attrib.keys():
+                warn("Swipe shortcut conflicts with a directional or anticircle shortcut")
         for attr in key_elt.keys():
             if attr in KEY_ATTRIBUTES:
                 k = key_elt.get(attr).removeprefix("\\")
@@ -87,10 +96,15 @@ def check_layout(layout):
     root, keys_map = layout
     keys = set(keys_map.keys())
     duplicates(keys_map)
-    missing_some_of(keys, "~!@#$%^&*(){}`[]=\\-_;:/.,?<>'\"+|", "ASCII punctuation")
-    missing_some_of(keys, "0123456789", "digits")
-    missing_required(keys, ["backspace", "delete"], "Layout doesn't define some important keys")
-    unexpected_keys(keys,
+    has_symbols_page = "switch_symbols" in keys
+    if not has_symbols_page:
+        missing_some_of(keys, "~!@#$%^&*(){}`[]=\\-_;:/.,?<>'\"+|", "ASCII punctuation")
+        missing_some_of(keys, "0123456789", "digits")
+    required_editing_keys = ["backspace"] if has_symbols_page else ["backspace", "delete"]
+    missing_required(keys, required_editing_keys, "Layout doesn't define some important keys")
+    non_swipe_keys = {k for k, entries in keys_map.items()
+                      if any(k not in (elt.get("swipe"), elt.get("swipe_up")) for elt in entries)}
+    unexpected_keys(non_swipe_keys,
                     ["copy", "paste", "cut", "selectAll", "shareText",
                      "pasteAsPlainText", "undo", "redo" ],
                     "Layout contains editing keys")
@@ -104,13 +118,18 @@ def check_layout(layout):
     unexpected_keys(keys, ["f11_placeholder", "f12_placeholder"], "These keys are now added automatically")
 
     if root.get("script", "latin") == "latin":
-        missing_required(keys, ["shift", "loc capslock"], "Missing important key")
-        missing_required(keys, ["loc esc", "loc tab"], "Missing programming keys")
+        if has_symbols_page:
+            missing_required(keys, ["shift"], "Missing important key")
+        else:
+            missing_required(keys, ["shift", "loc capslock"], "Missing important key")
+            missing_required(keys, ["loc esc", "loc tab"], "Missing programming keys")
 
     _, bottom_row_keys_map = parse_row("res/xml/bottom_row.xml")
     bottom_row_keys = set(bottom_row_keys_map.keys())
     if root.get("bottom_row") == "false":
-        missing_required(keys, bottom_row_keys,
+        space = "space_trackpad" if "space_trackpad" in keys else "space"
+        required_bottom_keys = [space, "enter", "config"] if has_symbols_page else bottom_row_keys
+        missing_required(keys, required_bottom_keys,
                          "Layout redefines the bottom row but some important keys are missing")
     else:
         unexpected_keys(keys, bottom_row_keys,
@@ -121,7 +140,7 @@ def check_layout(layout):
 
     should_have_role(keys_map, "action",
                      [ "shift", "ctrl", "fn", "backspace", "enter" ])
-    should_have_role(keys_map, "space_bar", [ "space" ])
+    should_have_role(keys_map, "space_bar", ["space", "space_trackpad"])
 
     keys_without_loc = set(( k.removeprefix("loc ") for k in keys ))
     # Keys with a len under 3 are often composed characters

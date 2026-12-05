@@ -1,14 +1,12 @@
 package juloo.keyboard2;
 
-import android.content.SharedPreferences;
-import android.content.res.Configuration;
-import android.os.Build;
+import android.content.Intent;
 import android.os.Bundle;
 import android.preference.PreferenceActivity;
-import android.preference.PreferenceManager;
 
 public class SettingsActivity extends PreferenceActivity
 {
+  private CzechSentencePackSettings _sentencePack;
   @Override
   public void onCreate(Bundle savedInstanceState)
   {
@@ -23,6 +21,7 @@ public class SettingsActivity extends PreferenceActivity
     }
     catch (Exception _e) { fallbackEncrypted(); return; }
     addPreferencesFromResource(R.xml.settings);
+    _sentencePack = new CzechSentencePackSettings(this);
 
     boolean foldableDevice = FoldStateTracker.isFoldableDevice(this);
     findPreference("margin_bottom_portrait_unfolded").setEnabled(foldableDevice);
@@ -39,8 +38,26 @@ public class SettingsActivity extends PreferenceActivity
     finish();
   }
 
+  @Override
+  protected void onStart()
+  {
+    super.onStart();
+    if (_sentencePack != null)
+      _sentencePack.onStart();
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data)
+  {
+    if (_sentencePack == null || !_sentencePack.onActivityResult(requestCode, resultCode, data))
+      super.onActivityResult(requestCode, resultCode, data);
+  }
+
+  @Override
   protected void onStop()
   {
+    if (_sentencePack != null)
+      _sentencePack.onStop();
     DirectBootAwarePreferences
       .copy_preferences_to_protected_storage(this,
           getPreferenceManager().getSharedPreferences());

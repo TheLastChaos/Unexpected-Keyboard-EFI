@@ -1,4 +1,52 @@
-# Unexpected Keyboard [<img src="https://hosted.weblate.org/widget/unexpected-keyboard/svg-badge.svg" alt="État de la traduction" />](https://hosted.weblate.org/engage/unexpected-keyboard/)
+# Unexpected Keyboard EFI
+
+An Android fork of Unexpected Keyboard for Czech and English, designed for the
+cover and inner screens of the Samsung Galaxy Z Fold. The iPhone keyboard
+inspired the simpler letter layout, the separate numbers and symbols page, and
+the spacebar cursor trackpad. Everyday punctuation sits beside the spacebar,
+and each letter shows a single shortcut hint.
+
+## What changed
+
+- **Simpler typing layout.** Czech / English (Simple) is a QWERTZ layout with
+  dedicated comma and period keys. Tap **123** for a numbers and symbols page
+  that stays open while you type, then tap **ABC** to return. You can also
+  enable a number row with symbol shortcuts on the letter page.
+- **Spacebar gestures.** Swipe up or down to switch the language for word and
+  sentence corrections. Swipe left or right to move the cursor, or hold the
+  spacebar to use the whole keyboard as a four-direction cursor trackpad.
+- **Czech accents.** Type the letter first, then tap **´** beside **L** or
+  **ˇ** beside **M** to change the letter before the cursor. Beside **M**, the
+  key shows **˚** after a U and can turn `u` into `ů`.
+- **Editing shortcuts.** Swipe **A** up to select the current word or down to
+  select all. Swipe **C** to copy, **V** to paste, or Backspace left to delete
+  a word. Swipe diagonally up-left from Enter or Search to use dictation
+  when available.
+- **Corrections before completions.** Word suggestions follow the word you
+  are editing, including after a space. Czech and English spelling and
+  grammar corrections rank ahead of long-word completions. Tap location helps
+  rank likely typos. The bar skips next-word predictions.
+- **Optional offline sentence correction.** Import Czech and English model
+  packs separately. The sentence area adapts to the available keyboard width
+  and has controls for text size and the number of proposals. Tap a proposal
+  to apply it. Sentence inference runs on the device.
+
+## Get started
+
+New installs select **Czech / English (Simple)** by default. On an existing
+install, choose it under **Layouts** in keyboard settings. Swipe diagonally
+up-right from **123** to open those settings. Install the word dictionaries
+you want to use, or follow the model pack guides to add offline sentence
+correction. Letter shortcuts can be edited in the app's custom layout editor.
+
+[Custom layouts and remapping](doc/Custom-layouts.md) ·
+[Czech sentence model](doc/Czech-sentence-model.md) ·
+[English sentence model](doc/English-sentence-model.md)
+
+## Upstream Unexpected Keyboard
+
+The store badges, screenshots, and translation project below refer to the
+original [Unexpected Keyboard](https://github.com/Julow/Unexpected-Keyboard).
 
 ---
 
@@ -44,8 +92,18 @@ Improve the application translations [using Weblate](https://hosted.weblate.org/
 
 ## Contributing
 
-For instructions on building the application, see
-[Contributing](CONTRIBUTING.md).
+For Android SDK and development setup, see [Contributing](CONTRIBUTING.md).
+From PowerShell in the repository root, initialize the submodules, run the
+unit tests, and build the debug APK.
+
+```powershell
+git submodule update --init --recursive
+$env:PYTHONUTF8 = '1'
+.\gradlew.bat testDebugUnitTest assembleDebug
+```
+
+The build produces `build/outputs/apk/debug/Unexpected-Keyboard-debug.apk`.
+The model pack guides above cover exporting and importing the optional weights.
 
 ## Acknowledgement
 

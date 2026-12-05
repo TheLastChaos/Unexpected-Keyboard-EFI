@@ -34,8 +34,11 @@ public final class LayoutModifier
     // Make sure the config key is accessible to avoid being locked in a custom
     // layout.
     extra_keys.put(KeyValue.CONFIG, KeyboardData.PreferredPos.ANYWHERE);
-    extra_keys.putAll(globalConfig.extra_keys_param);
-    extra_keys.putAll(globalConfig.extra_keys_custom);
+    if (kw.extra_keys)
+    {
+      extra_keys.putAll(globalConfig.extra_keys_param);
+      extra_keys.putAll(globalConfig.extra_keys_custom);
+    }
     // Number row and numpads are added after the modification pass to allow
     // removing the number keys from the main layout.
     KeyboardData.Row added_number_row = null;
@@ -62,7 +65,7 @@ public final class LayoutModifier
     Set<KeyValue> extra_keys_keyset = extra_keys.keySet();
     // 'kw_keys' contains the keys present on the layout without any extra keys
     Set<KeyValue> kw_keys = kw.getKeys().keySet();
-    if (globalConfig.extra_keys_subtype != null && kw.locale_extra_keys)
+    if (kw.extra_keys && kw.locale_extra_keys && globalConfig.extra_keys_subtype != null)
     {
       Set<KeyValue> present = new HashSet<KeyValue>(kw_keys);
       present.addAll(extra_keys_keyset);
@@ -169,6 +172,9 @@ public final class LayoutModifier
             return (globalConfig.layouts.size() > 1) ? orig : null;
           case SWITCH_BACKWARD:
             return (globalConfig.layouts.size() > 2) ? orig : null;
+          case SWITCH_LANGUAGE_FORWARD:
+          case SWITCH_LANGUAGE_BACKWARD:
+            return globalConfig.should_offer_language_switch ? orig : null;
           case SWITCH_VOICE_TYPING:
           case SWITCH_VOICE_TYPING_CHOOSER:
             return globalConfig.shouldOfferVoiceTyping ? orig : null;

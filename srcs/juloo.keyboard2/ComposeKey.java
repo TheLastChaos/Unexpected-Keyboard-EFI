@@ -15,6 +15,7 @@ public final class ComposeKey
       case Editing:
         switch (kv.getEditing())
         {
+          case SPACE_TRACKPAD:
           case SPACE_BAR: return apply(state, ' ');
         }
         break;

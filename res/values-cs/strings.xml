@@ -125,8 +125,8 @@
     <string name="pref_category_suggestions">Doporučení</string>
     <string name="pref_suggestions_title">Doporučení</string>
     <string name="pref_suggestions_summary">Povolit dokončování slov a kontrolu pravopisu</string>
-    <string name="pref_space_bar_auto_complete_title">Dokončit mezerníkem</string>
-    <string name="pref_space_bar_auto_complete_summary">Zadej nejlepší doporučení stisknutím mezerníku</string>
+    <string name="pref_space_bar_auto_complete_title">Automatické opravy mezerníkem</string>
+    <string name="pref_space_bar_auto_complete_summary">Stisknutím mezerníku opraví pravděpodobný překlep</string>
     <string name="pref_change_method_key_replacement_title">Měnění vstupních metod</string>
     <string name="pref_change_method_key_replacement_e_picker">Zobrazit měnič vstupních metod (dlouhé stisknutí)</string>
     <string name="pref_change_method_key_replacement_e_prev">Změnit na poslední použité</string>

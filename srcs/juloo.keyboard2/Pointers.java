@@ -28,12 +28,46 @@ public final class Pointers implements Handler.Callback
   private ArrayList<Pointer> _ptrs = new ArrayList<Pointer>();
   private IPointerEventHandler _handler;
   private Config _config;
+  private float _trackpadLeft, _trackpadTop, _trackpadRight, _trackpadBottom;
 
   public Pointers(IPointerEventHandler h, Config c)
   {
     _longpress_handler = new Handler(this);
     _handler = h;
     _config = c;
+  }
+
+  void setTrackpadBounds(float left, float top, float right, float bottom)
+  {
+    _trackpadLeft = left;
+    _trackpadTop = top;
+    _trackpadRight = right;
+    _trackpadBottom = bottom;
+  }
+
+  boolean isTrackpadActive()
+  {
+    for (Pointer ptr : _ptrs)
+      if (ptr.trackpad != null)
+        return true;
+    return false;
+  }
+
+  void cancelTrackpadPresses()
+  {
+    boolean cancelled = false;
+    for (int i = _ptrs.size() - 1; i >= 0; i--)
+    {
+      Pointer ptr = _ptrs.get(i);
+      if (isTrackpadSpace(ptr.key.getKeyValue(0)))
+      {
+        stopLongPress(ptr);
+        _ptrs.remove(i);
+        cancelled = true;
+      }
+    }
+    if (cancelled)
+      _handler.onPointerFlagsChanged(false);
   }
 
   /** Return the list of modifiers currently activated. */
@@ -135,18 +169,47 @@ public final class Pointers implements Handler.Callback
 
   // Receiving events
 
-  public void onTouchUp(int pointerId)
+  public void onTouchUp(float x, float y, int pointerId)
   {
     Pointer ptr = getPtr(pointerId);
     if (ptr == null)
       return;
+    if (ptr.trackpad != null)
+    {
+      KeyValue step = ptr.trackpad.move(x, y);
+      stopLongPress(ptr);
+      clearLatched();
+      removePtr(ptr);
+      if (step != null)
+        _handler.onPointerHold(step, ptr.modifiers, VibratorCompat.Mode.NONE);
+      _handler.onPointerFlagsChanged(false);
+      return;
+    }
+    if (ptr.simpleGesture)
+    {
+      SimpleTouch touch = classifySimpleTouch(ptr, x, y);
+      KeyValue swipe = y < ptr.downY && ptr.key.upwardSwipe != null
+        ? ptr.key.upwardSwipe : ptr.key.verticalSwipe;
+      if (touch == SimpleTouch.VerticalSwipe && swipe != null)
+      {
+        ptr.value = swipe;
+        ptr.flags = pointer_flags_of_kv(ptr.value);
+      }
+      else if (touch != SimpleTouch.Tap || ptr.leftTapRegion)
+      {
+        removePtr(ptr);
+        _handler.onPointerFlagsChanged(false);
+        return;
+      }
+    }
     if (ptr.hasFlagsAny(FLAG_P_SLIDING))
     {
       clearLatched();
       ptr.sliding.onTouchUp(ptr);
       return;
     }
-    stopLongPress(ptr);
+    if (!ptr.simpleGesture)
+      stopLongPress(ptr);
     KeyValue ptr_value = ptr.value;
     if (ptr.gesture != null && ptr.gesture.is_in_progress())
     {
@@ -179,7 +242,11 @@ public final class Pointers implements Handler.Callback
     {
       clearLatched();
       removePtr(ptr);
-      _handler.onPointerUp(ptr_value, ptr.modifiers);
+      if (!ptr.longPressed && ptr.gesture == null && !ptr.leftTapRegion
+          && classifySimpleTouch(ptr, x, y) == SimpleTouch.Tap)
+        _handler.onPointerTap(ptr.key, ptr_value, ptr.modifiers, ptr.downX, ptr.downY);
+      else
+        _handler.onPointerUp(ptr_value, ptr.modifiers);
     }
   }
 
@@ -211,7 +278,8 @@ public final class Pointers implements Handler.Callback
     KeyValue value = _handler.modifyKey(key.keys[0], mods);
     Pointer ptr = make_pointer(pointerId, key, value, x, y, mods);
     _ptrs.add(ptr);
-    startLongPress(ptr);
+    if (!ptr.simpleGesture)
+      startLongPress(ptr);
     _handler.onPointerDown(value, false);
   }
 
@@ -260,11 +328,45 @@ public final class Pointers implements Handler.Callback
     return null;
   }
 
+  enum SimpleTouch { Tap, VerticalSwipe, Drag }
+
+  static SimpleTouch classifySimpleTouch(float dx, float dy, float threshold)
+  {
+    float horizontal = Math.abs(dx);
+    float vertical = Math.abs(dy);
+    if (Math.max(horizontal, vertical) <= threshold)
+      return SimpleTouch.Tap;
+    return vertical > horizontal ? SimpleTouch.VerticalSwipe : SimpleTouch.Drag;
+  }
+
+  private SimpleTouch classifySimpleTouch(Pointer ptr, float x, float y)
+  {
+    float dx = x - ptr.downX;
+    float dy = y - ptr.downY;
+    float threshold = _config.swipe_dist_px;
+    // The IME window can clamp the reported position at the top of the keyboard.
+    if (ptr.key.verticalSwipe != null && y == 0f && -dy > Math.abs(dx))
+      threshold *= 0.5f;
+    return classifySimpleTouch(dx, dy, threshold);
+  }
+
   public void onTouchMove(float x, float y, int pointerId)
   {
     Pointer ptr = getPtr(pointerId);
     if (ptr == null)
       return;
+    if (ptr.simpleGesture)
+    {
+      ptr.leftTapRegion |= classifySimpleTouch(ptr, x, y) != SimpleTouch.Tap;
+      return;
+    }
+    if (ptr.trackpad != null)
+    {
+      moveTrackpad(ptr, x, y);
+      return;
+    }
+    ptr.lastX = x;
+    ptr.lastY = y;
     if (ptr.hasFlagsAny(FLAG_P_SLIDING))
     {
       ptr.sliding.onTouchMove(ptr, x, y);
@@ -401,7 +503,10 @@ public final class Pointers implements Handler.Callback
     {
       if (ptr.timeoutWhat == msg.what)
       {
-        handleLongPress(ptr);
+        if (ptr.trackpad != null)
+          repeatTrackpad(ptr);
+        else
+          handleLongPress(ptr);
         return true;
       }
     }
@@ -431,6 +536,26 @@ public final class Pointers implements Handler.Callback
   /** A pointer is long pressing. */
   private void handleLongPress(Pointer ptr)
   {
+    ptr.longPressed = true;
+    if (isTrackpadSpace(ptr.key.getKeyValue(0)) && ptr.gesture == null && !isSliding())
+    {
+      // Once the surface belongs to this finger, discard any other physical
+      // press that was already underway. New touches are ignored by isSliding().
+      for (int i = _ptrs.size() - 1; i >= 0; i--)
+      {
+        Pointer other = _ptrs.get(i);
+        if (other != ptr && other.pointerId != -1)
+        {
+          stopLongPress(other);
+          _ptrs.remove(i);
+        }
+      }
+      ptr.flags |= FLAG_P_SLIDING;
+      ptr.trackpad = new CursorTrackpad(ptr.lastX, ptr.lastY, _config.slide_step_px,
+          _trackpadLeft, _trackpadTop, _trackpadRight, _trackpadBottom);
+      _handler.onPointerFlagsChanged(true);
+      return;
+    }
     // Long press toggle lock on modifiers
     if ((ptr.flags & FLAG_P_LATCHABLE) != 0)
     {
@@ -450,7 +575,7 @@ public final class Pointers implements Handler.Callback
       return;
     }
     // Special keys
-    if (kv.hasFlagsAny(KeyValue.FLAG_SPECIAL))
+    if (kv.hasFlagsAny(KeyValue.FLAG_SPECIAL) || isTrackpadSpace(kv))
       return;
     // For every other keys, key-repeat
     if (_config.keyrepeat_enabled)
@@ -459,6 +584,32 @@ public final class Pointers implements Handler.Callback
       _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat,
           _config.longPressInterval);
     }
+  }
+
+  private void moveTrackpad(Pointer ptr, float x, float y)
+  {
+    KeyValue.Slider before = ptr.trackpad.edgeDirection();
+    KeyValue step = ptr.trackpad.move(x, y);
+    KeyValue.Slider after = ptr.trackpad.edgeDirection();
+    if (before != after)
+    {
+      stopLongPress(ptr);
+      if (after != null)
+        _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat, 125);
+    }
+    if (step != null)
+      _handler.onPointerHold(step, ptr.modifiers, VibratorCompat.Mode.NONE);
+  }
+
+  private void repeatTrackpad(Pointer ptr)
+  {
+    KeyValue.Slider direction = ptr.trackpad.edgeDirection();
+    if (direction == null)
+      return;
+    _longpress_handler.sendEmptyMessageDelayed(ptr.timeoutWhat,
+        direction.isVertical() ? 150 : 90);
+    _handler.onPointerHold(KeyValue.sliderKey(direction, 1), ptr.modifiers,
+        VibratorCompat.Mode.NONE);
   }
 
   // Sliding
@@ -536,18 +687,41 @@ public final class Pointers implements Handler.Callback
     return new Pointer(p, k, v, x, y, m, flags);
   }
 
+  private static boolean isPreviousAccent(KeyValue value)
+  {
+    if (value == null || value.getKind() != KeyValue.Kind.Editing)
+      return false;
+    KeyValue.Editing action = value.getEditing();
+    return action == KeyValue.Editing.ACCENT_PREVIOUS_ACUTE
+        || action == KeyValue.Editing.ACCENT_PREVIOUS_CARON;
+  }
+
+  private static boolean isTrackpadSpace(KeyValue value)
+  {
+    return value != null && value.getKind() == KeyValue.Kind.Editing
+      && value.getEditing() == KeyValue.Editing.SPACE_TRACKPAD;
+  }
+
   private static final class Pointer
   {
     /** -1 when latched. */
     public int pointerId;
     /** The Key pressed by this Pointer */
     public final KeyboardData.Key key;
+    /** Dedicated accent keys and keys with one vertical swipe assignment. */
+    public final boolean simpleGesture;
+    /** A drag that comes back to the starting point still cancels the tap. */
+    public boolean leftTapRegion;
+    public boolean longPressed;
     /** Gesture state, see [Gesture]. [null] means the pointer has not moved out of the center region. */
     public Gesture gesture;
     /** Selected value with [modifiers] applied. */
     public KeyValue value;
     public float downX;
     public float downY;
+    /** Last position before a space hold activates cursor movement. */
+    public float lastX;
+    public float lastY;
     /** Modifier flags at the time the key was pressed. */
     public Modifiers modifiers;
     /** See [FLAG_P_*] flags. */
@@ -556,15 +730,17 @@ public final class Pointers implements Handler.Callback
     public int timeoutWhat;
     /** [null] when not in sliding mode. */
     public Sliding sliding;
+    public CursorTrackpad trackpad;
 
     public Pointer(int p, KeyboardData.Key k, KeyValue v, float x, float y, Modifiers m, int f)
     {
       pointerId = p;
       key = k;
+      simpleGesture = k.verticalSwipe != null || isPreviousAccent(k.keys[0]);
       gesture = null;
       value = v;
-      downX = x;
-      downY = y;
+      downX = lastX = x;
+      downY = lastY = y;
       modifiers = m;
       flags = f;
       timeoutWhat = -1;
@@ -827,6 +1003,9 @@ public final class Pointers implements Handler.Callback
     /** Key is released. [k] is the key that was returned by
         [modifySelectedKey] or [modifySelectedKey]. */
     public void onPointerUp(KeyValue k, Modifiers mods);
+
+    /** Ordinary tap with the pressed key and its initial touch coordinates. */
+    public void onPointerTap(KeyboardData.Key key, KeyValue k, Modifiers mods, float x, float y);
 
     /** Flags changed because latched or locked keys or cancelled pointers. */
     public void onPointerFlagsChanged(boolean shouldVibrate);

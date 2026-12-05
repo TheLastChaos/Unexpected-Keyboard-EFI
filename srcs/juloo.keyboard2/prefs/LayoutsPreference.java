@@ -20,8 +20,9 @@ import org.json.JSONObject;
 public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Layout>
 {
   static final String KEY = "layouts";
+  public static final String DEFAULT_LAYOUT_NAME = "latn_qwerty_cs_en";
   static final List<Layout> DEFAULT =
-    Collections.singletonList((Layout)new SystemLayout());
+    Collections.singletonList(new NamedLayout(DEFAULT_LAYOUT_NAME));
   static final ListGroupPreference.Serializer<Layout> SERIALIZER =
     new Serializer();
 

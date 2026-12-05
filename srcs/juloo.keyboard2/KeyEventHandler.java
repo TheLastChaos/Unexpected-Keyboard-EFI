@@ -1,6 +1,7 @@
 package juloo.keyboard2;
 
 import android.annotation.SuppressLint;
+import android.os.Build.VERSION;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.KeyCharacterMap;
@@ -8,6 +9,7 @@ import android.view.KeyEvent;
 import android.view.inputmethod.ExtractedText;
 import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.SurroundingText;
 import java.util.Iterator;
 import juloo.keyboard2.suggestions.Suggestions;
 
@@ -31,9 +33,15 @@ public final class KeyEventHandler
   /** Whether to force sending arrow keys to move the cursor when
       [setSelection] could be used instead. */
   boolean _move_cursor_force_fallback = false;
-  /** Remember the action that was handled. This is used by autocorrect. */
-  LastAction _last_action = null;
-  LastAction _next_last_action = null;
+  private AutoCorrectionUndo _autoUndo;
+  private boolean _undoOnBackspace;
+  private WordTarget _touchTarget;
+  private WordTouchEvidence.LetterTap[] _wordTaps;
+  private WordTouchEvidence.LetterTap _committingTap;
+  private String _committingLetter;
+  private int _composing_start = -1;
+  private int _composing_end = -1;
+  private final Runnable _refresh_accent_label = this::refresh_previous_accent_context;
 
   public KeyEventHandler(Config conf, IReceiver recv, Suggestions sg)
   {
@@ -52,18 +60,61 @@ public final class KeyEventHandler
   {
     InputConnection ic = _recv.getCurrentInputConnection();
     _autocap.started(_config, ic);
-    _typedword.started(_config, ic);
+    _autoUndo = null;
+    _undoOnBackspace = false;
+    _touchTarget = null;
+    _wordTaps = null;
     _suggestions.started();
+    _typedword.started(_config, ic);
     _move_cursor_force_fallback =
       _config.editor_config.should_move_cursor_force_fallback;
-    _last_action = null;
+    _composing_start = -1;
+    _composing_end = -1;
+    refresh_previous_accent_context();
   }
 
-  /** Selection has been updated. */
-  public void selection_updated(int oldSelStart, int newSelStart, int newSelEnd)
+  public void finished()
   {
+    _suggestions.finished();
+    _typedword.finished();
+    _autoUndo = null;
+    _undoOnBackspace = false;
+    _touchTarget = null;
+    _wordTaps = null;
+    _recv.getHandler().removeCallbacks(_refresh_accent_label);
+  }
+
+  /** Selection or composition has been updated. */
+  public void selection_updated(int oldSelStart, int newSelStart, int newSelEnd,
+      int composingStart, int composingEnd)
+  {
+    _composing_start = composingStart;
+    _composing_end = composingEnd;
+    if (_autoUndo != null && (newSelStart != newSelEnd || newSelStart != _autoUndo.cursor))
+      _undoOnBackspace = false;
     _autocap.selection_updated(oldSelStart, newSelStart);
     _typedword.selection_updated(oldSelStart, newSelStart, newSelEnd);
+    schedule_accent_label_refresh();
+  }
+
+  void refresh_previous_accent_context()
+  {
+    if (!_recv.shows_previous_accent_key())
+      return;
+    InputConnection conn = _recv.getCurrentInputConnection();
+    CursorText context = conn == null ? null : read_cursor_text(conn, 16, 2);
+    CzechAccent letter = context == null ? null : context.previous_letter();
+    _recv.set_previous_accent_ring(letter != null && letter.usesRing());
+  }
+
+  private void schedule_accent_label_refresh()
+  {
+    if (_recv.shows_previous_accent_key())
+    {
+      Handler handler = _recv.getHandler();
+      handler.removeCallbacks(_refresh_accent_label);
+      handler.post(_refresh_accent_label);
+    }
   }
 
   /** A key is being pressed. There will not necessarily be a corresponding
@@ -102,14 +153,21 @@ public final class KeyEventHandler
   @Override
   public void key_up(KeyValue key, Pointers.Modifiers mods)
   {
+    key_up(key, mods, null);
+  }
+
+  @Override
+  public void key_up(KeyValue key, Pointers.Modifiers mods, WordTouchEvidence.LetterTap tap)
+  {
     if (key == null)
       return;
-    _next_last_action = LastAction.OTHER;
+    if (key.getKind() != KeyValue.Kind.Editing || key.getEditing() != KeyValue.Editing.BACKSPACE)
+      _undoOnBackspace = false;
     Pointers.Modifiers old_mods = _mods;
     update_meta_state(mods);
     switch (key.getKind())
     {
-      case Char: send_text(String.valueOf(key.getChar())); break;
+      case Char: send_text(String.valueOf(key.getChar()), tap); break;
       case String: send_text(key.getString()); break;
       case Event: _recv.handle_event_key(key.getEvent()); break;
       case Keyevent: send_key_down_up(key.getKeyevent()); break;
@@ -121,7 +179,6 @@ public final class KeyEventHandler
       case Stateful: handle_stateful(key.getStateful()); break;
     }
     update_meta_state(old_mods);
-    _last_action = _next_last_action;
   }
 
   @Override
@@ -133,37 +190,107 @@ public final class KeyEventHandler
   @Override
   public void suggestion_entered(String text)
   {
-    suggestion_entered(text, _config.suggestions_add_space);
+    if (!is_published_suggestion(text))
+      return;
+    WordTarget target = _typedword.validate(_suggestions.target);
+    if (target == null)
+    {
+      _typedword.refresh_current_word();
+      return;
+    }
+    boolean append_space = _config.suggestions_add_space
+      && target.cursor == target.end && target.atDocumentEnd;
+    if (text.equals(target.word))
+    {
+      if (append_space)
+      {
+        _autoUndo = null;
+        _undoOnBackspace = false;
+        send_text(" ");
+      }
+      return;
+    }
+    String replacement = append_space ? text + " " : text;
+    if (replace_target(target, replacement))
+    {
+      _autoUndo = null;
+      _undoOnBackspace = false;
+      if (append_space)
+        _autocap.typed(" ");
+      refresh_after_replacement();
+    }
   }
 
-  public void suggestion_entered(String text, boolean add_space_after)
+  private boolean is_published_suggestion(String text)
   {
-    if (add_space_after)
-      text = text + " ";
-    String old = _typedword.get();
-    int cur_rel = _typedword.cursor_relative();
-    replace_surrounding_text(old.length() + cur_rel, -cur_rel, text);
-    last_replaced_word = old;
-    last_replacement_word_len = text.length();
-    _next_last_action = LastAction.SUGGESTION_ENTERED;
+    if (text == null)
+      return false;
+    for (int i = 0; i < _suggestions.count; i++)
+      if (text.equals(_suggestions.suggestions[i]))
+        return true;
+    return text.equals(_suggestions.emoji_suggestion);
   }
 
   @Override
   public void paste_from_clipboard_pane(String content)
   {
+    _undoOnBackspace = false;
     send_text(content);
   }
 
   @Override
-  public void currently_typed_word(String word)
+  public void currently_typed_word(WordTarget target)
   {
-    _suggestions.currently_typed_word(word);
+    WordTouchEvidence touch = update_word_taps(target);
+    if (_autoUndo != null && !_autoUndo.matches(target))
+    {
+      _autoUndo = null;
+      _undoOnBackspace = false;
+    }
+    _suggestions.currently_typed_word(target, touch, _autoUndo == null ? null : _autoUndo.original);
+    _recv.sentence_context_changed();
+  }
+
+  private WordTouchEvidence update_word_taps(WordTarget target)
+  {
+    WordTarget previous = _touchTarget;
+    WordTouchEvidence.LetterTap[] previous_taps = _wordTaps;
+    _touchTarget = target;
+    if (target == null)
+    {
+      _wordTaps = null;
+      return WordTouchEvidence.EMPTY;
+    }
+    boolean same_start = previous != null && previous.start == target.start;
+    if (same_start && previous.word.equals(target.word))
+      return previous_taps == null ? WordTouchEvidence.EMPTY : new WordTouchEvidence(previous_taps);
+
+    _wordTaps = null;
+    if (_committingTap == null || _committingLetter.length() != 1)
+      return WordTouchEvidence.EMPTY;
+    int index = target.cursor - target.start - 1;
+    if (index < 0 || index >= target.word.length()
+        || target.word.charAt(index) != _committingLetter.charAt(0))
+      return WordTouchEvidence.EMPTY;
+
+    _wordTaps = new WordTouchEvidence.LetterTap[target.word.length()];
+    if (same_start && previous_taps != null && index <= previous.word.length()
+        && previous.word.equals(target.word.substring(0, index) + target.word.substring(index + 1)))
+    {
+      System.arraycopy(previous_taps, 0, _wordTaps, 0, index);
+      System.arraycopy(previous_taps, index, _wordTaps, index + 1, previous_taps.length - index);
+    }
+    _wordTaps[index] = _committingTap;
+    return new WordTouchEvidence(_wordTaps);
   }
 
   public void dictionary_changed()
   {
-    // Refresh the suggestions immediately after dictionary changed.
-    _suggestions.currently_typed_word(_typedword.get());
+    WordTarget target = _typedword.target();
+    if (target == null)
+      _typedword.refresh_current_word();
+    else
+      currently_typed_word(target);
   }
 
   /** Update [_mods] to be consistent with the [mods], sending key events if
@@ -255,31 +382,192 @@ public final class KeyEventHandler
     {
       _autocap.event_sent(eventCode, metaState);
       _typedword.event_sent(eventCode, metaState);
+      schedule_accent_label_refresh();
     }
   }
 
   void send_text(String text)
   {
-    InputConnection conn = _recv.getCurrentInputConnection();
-    if (conn == null)
-      return;
-    _autocap.typed(text);
-    _typedword.typed(text);
-    conn.commitText(text, 1);
+    send_text(text, null);
   }
 
-  void replace_surrounding_text(int remove_before, int remove_after,
-      String new_text)
+  private void send_text(String text, WordTouchEvidence.LetterTap tap)
   {
     InputConnection conn = _recv.getCurrentInputConnection();
     if (conn == null)
       return;
+    _autocap.typed(text);
+    if (conn.commitText(text, 1))
+    {
+      _composing_start = -1;
+      _composing_end = -1;
+      _committingTap = tap;
+      _committingLetter = text;
+      try
+      {
+        _typedword.typed(text);
+      }
+      finally
+      {
+        _committingTap = null;
+        _committingLetter = null;
+      }
+    }
+    schedule_accent_label_refresh();
+  }
+
+  /** Capture bounded editor context only while sentence suggestions are enabled. */
+  SentenceTarget sentence_target(String language)
+  {
+    if (!_config.suggestions_enabled || !_config.editor_config.allow_sentence_correction)
+      return null;
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null)
+      return null;
+    final int contextLimit = 1024;
+    CursorText context = read_cursor_text(conn, contextLimit, contextLimit);
+    if (context == null)
+      return null;
+    int offset = Math.max(0, context.cursor - contextLimit);
+    int end = Math.min(context.text.length(), context.cursor + contextLimit);
+    return SentenceTarget.find(context.text.subSequence(offset, end), context.offset + offset,
+        context.cursor - offset, context.endComplete && end == context.text.length(), language);
+  }
+
+  void apply_sentence(SentenceTarget shown, String replacement, String language)
+  {
+    SentenceTarget current = sentence_target(language);
+    if (shown != null && current != null && shown.samePositionAndContext(current)
+        && replace_sentence_target(current, replacement))
+    {
+      _autoUndo = null;
+      _undoOnBackspace = false;
+      refresh_after_replacement();
+    }
+    else
+      _recv.sentence_context_changed();
+  }
+
+  private boolean replace_sentence_target(SentenceTarget target, String replacement)
+  {
+    if (target.cursor < target.end)
+      return replace_range(target.start, target.end, target.cursor,
+          target.cursorAfterReplacement(replacement), replacement);
+
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null || has_system_modifiers()
+        || !replace_sentence_before_caret(conn, target, replacement, _composing_start >= 0))
+      return false;
+    _composing_start = -1;
+    _composing_end = -1;
+    return true;
+  }
+
+  static boolean replace_sentence_before_caret(InputConnection conn, SentenceTarget target,
+      String replacement, boolean composing)
+  {
+    if (target.cursor < target.end)
+      return false;
+    String separator = target.trailingSpaceBeforeCursor();
+    return replace_text_before_caret(conn, target.text + separator, replacement + separator, composing);
+  }
+
+  private boolean replace_target(WordTarget target, String replacement)
+  {
+    if (target.cursor != target.end)
+      return replace_range(target.start, target.end, target.cursor,
+          target.cursorAfterReplacement(replacement), replacement);
+
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null || has_system_modifiers()
+        || !replace_text_before_caret(conn, target.word, replacement, _composing_start >= 0))
+      return false;
+    _composing_start = -1;
+    _composing_end = -1;
+    return true;
+  }
+
+  /** A validated range immediately before the caret needs no absolute selection. */
+  static boolean replace_text_before_caret(InputConnection conn, String original,
+      String replacement, boolean composing)
+  {
     conn.beginBatchEdit();
-    conn.deleteSurroundingText(remove_before, remove_after);
-    conn.commitText(new_text, 1);
-    _typedword.remove_surrounding_text(remove_before, remove_after);
-    _typedword.typed(new_text);
-    conn.endBatchEdit();
+    try
+    {
+      if (composing && !conn.finishComposingText())
+        return false;
+      if (!conn.deleteSurroundingText(original.length(), 0))
+        return false;
+      if (conn.commitText(replacement, 1))
+        return true;
+      conn.commitText(original, 1);
+      return false;
+    }
+    finally
+    {
+      conn.endBatchEdit();
+    }
+  }
+
+  /** Replace a validated range and restore the cursor relative to the retained text. */
+  private boolean replace_range(int start, int end, int originalCursor, int cursor, String replacement)
+  {
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null || !can_set_selection(conn))
+      return false;
+    if (_composing_start >= 0 && !conn.finishComposingText())
+      return false;
+    // Some editors defer selection updates until batch edits end. Establish
+    // and confirm the selection before batching the replacement itself.
+    if (!conn.setSelection(start, end))
+      return false;
+    if (!selection_matches(conn, start, end))
+    {
+      conn.setSelection(originalCursor, originalCursor);
+      return false;
+    }
+    conn.beginBatchEdit();
+    try
+    {
+      if (!conn.commitText(replacement, 1))
+      {
+        conn.setSelection(originalCursor, originalCursor);
+        return false;
+      }
+      if (cursor != start + replacement.length())
+        conn.setSelection(cursor, cursor);
+      _composing_start = -1;
+      _composing_end = -1;
+      return true;
+    }
+    finally
+    {
+      conn.endBatchEdit();
+    }
+  }
+
+  private boolean selection_matches(InputConnection conn, int start, int end)
+  {
+    if (VERSION.SDK_INT >= 31)
+    {
+      SurroundingText text = conn.getSurroundingText(1, 1, 0);
+      if (text != null && text.getOffset() >= 0)
+      {
+        int offset = text.getOffset();
+        return offset + Math.min(text.getSelectionStart(), text.getSelectionEnd()) == start
+          && offset + Math.max(text.getSelectionStart(), text.getSelectionEnd()) == end;
+      }
+    }
+    ExtractedText text = get_cursor_pos(conn);
+    return text != null && text.startOffset >= 0 && text.partialStartOffset == -1
+      && text.startOffset + Math.min(text.selectionStart, text.selectionEnd) == start
+      && text.startOffset + Math.max(text.selectionStart, text.selectionEnd) == end;
+  }
+
+  private void refresh_after_replacement()
+  {
+    _typedword.refresh_current_word();
+    schedule_accent_label_refresh();
   }
 
   /** See {!InputConnection.performContextMenuAction}. */
@@ -288,7 +576,9 @@ public final class KeyEventHandler
     InputConnection conn = _recv.getCurrentInputConnection();
     if (conn == null)
       return;
-    conn.performContextMenuAction(id);
+    if (conn.performContextMenuAction(id) && id != android.R.id.copy)
+      _typedword.delayed_refresh();
+    schedule_accent_label_refresh();
   }
 
   @SuppressLint("InlinedApi")
@@ -300,6 +590,7 @@ public final class KeyEventHandler
       case PASTE: send_context_menu_action(android.R.id.paste); break;
       case CUT: if(_typedword.is_selection_not_empty()) send_context_menu_action(android.R.id.cut); break;
       case SELECT_ALL: send_context_menu_action(android.R.id.selectAll); break;
+      case SELECT_WORD: select_word(); break;
       case SHARE: send_context_menu_action(android.R.id.shareText); break;
       case PASTE_PLAIN: send_context_menu_action(android.R.id.pasteAsPlainText); break;
       case UNDO: send_context_menu_action(android.R.id.undo); break;
@@ -310,8 +601,155 @@ public final class KeyEventHandler
       case DELETE_WORD: send_key_down_up(KeyEvent.KEYCODE_DEL, KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON); break;
       case FORWARD_DELETE_WORD: send_key_down_up(KeyEvent.KEYCODE_FORWARD_DEL, KeyEvent.META_CTRL_ON | KeyEvent.META_CTRL_LEFT_ON); break;
       case SELECTION_CANCEL: cancel_selection(); break;
-      case SPACE_BAR: handle_space_bar(); break;
+      case SPACE_BAR:
+      case SPACE_TRACKPAD: handle_space_bar(); break;
       case BACKSPACE: handle_backspace(); break;
+      case ACCENT_PREVIOUS_ACUTE: accent_previous_letter(true); break;
+      case ACCENT_PREVIOUS_CARON: accent_previous_letter(false); break;
+    }
+  }
+
+  private void select_word()
+  {
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null || !can_set_selection(conn))
+      return;
+    CursorText context = read_cursor_text(conn, 256, 256);
+    if (context == null)
+      return;
+    WordSelection word = WordSelection.atCursor(context.text, context.cursor,
+        context.offset == 0, context.endComplete);
+    if (word != null && conn.setSelection(context.offset + word.start, context.offset + word.end))
+    {
+      _typedword.delayed_refresh();
+      schedule_accent_label_refresh();
+    }
+  }
+
+  private void accent_previous_letter(boolean acute)
+  {
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (conn == null)
+      return;
+    boolean composing = _composing_start >= 0 && _composing_end > _composing_start;
+    // A composing word can extend past the cursor in either direction.
+    int before = composing ? 256 : 16;
+    int after = composing ? 256 : 2;
+    CursorText context = read_cursor_text(conn, before, after);
+    CzechAccent letter = context == null ? null : context.previous_letter();
+    String replacement = letter == null ? null : letter.replacement(acute);
+    if (replacement == null)
+      return;
+    conn.beginBatchEdit();
+    try
+    {
+      if (composing)
+        replace_during_composition(conn, context, letter, replacement);
+      else if (conn.deleteSurroundingText(letter.end - letter.start, 0))
+        conn.commitText(replacement, 1);
+    }
+    finally
+    {
+      conn.endBatchEdit();
+    }
+    // An accent applied while typing is still part of the current word.
+    WordTarget previous = _typedword.target();
+    _typedword.refresh_current_word(previous != null && previous.canComplete);
+    schedule_accent_label_refresh();
+  }
+
+  private void replace_during_composition(InputConnection conn, CursorText context,
+      CzechAccent letter, String replacement)
+  {
+    if (context.offset < 0)
+      return;
+    int composing_start = _composing_start - context.offset;
+    int composing_end = _composing_end - context.offset;
+    if (composing_start < 0 || composing_end > context.text.length())
+      return;
+    int delta = replacement.length() - (letter.end - letter.start);
+    if (letter.start >= composing_start && letter.end <= composing_end)
+    {
+      String text = context.text.subSequence(composing_start, letter.start).toString()
+        + replacement + context.text.subSequence(letter.end, composing_end);
+      if (conn.setComposingText(text, 1))
+      {
+        _composing_end += delta;
+        if (letter.end != composing_end)
+        {
+          int cursor = context.offset + letter.start + replacement.length();
+          conn.setSelection(cursor, cursor);
+        }
+      }
+    }
+    else if (VERSION.SDK_INT >= 34
+        && (letter.end <= composing_start || letter.start >= composing_end))
+    {
+      // Restore composition after replacing text outside its range.
+      if (conn.replaceText(context.offset + letter.start, context.offset + letter.end,
+            replacement, 1, null))
+      {
+        if (letter.end <= composing_start)
+        {
+          _composing_start += delta;
+          _composing_end += delta;
+        }
+        conn.setComposingRegion(_composing_start, _composing_end);
+      }
+    }
+  }
+
+  private CursorText read_cursor_text(InputConnection conn, int before, int after)
+  {
+    // Read text and selection together, including after taps in the editor
+    // and when the previous selection notification has yet to arrive.
+    if (VERSION.SDK_INT >= 31)
+    {
+      SurroundingText surrounding = conn.getSurroundingText(before, after, 0);
+      if (surrounding != null && surrounding.getSelectionStart() != surrounding.getSelectionEnd())
+        return null;
+      // The default implementation reports offset -1 and can mistake an
+      // unavailable getSelectedText result for a collapsed selection.
+      if (surrounding != null && surrounding.getOffset() >= 0)
+      {
+        CharSequence text = surrounding.getText();
+        int cursor = surrounding.getSelectionStart();
+        return CursorText.from(text, cursor, surrounding.getSelectionEnd(),
+            surrounding.getOffset(), text.length() - cursor < after);
+      }
+    }
+    ExtractedText extracted = get_cursor_pos(conn);
+    if (extracted == null || extracted.partialStartOffset != -1 || extracted.startOffset < 0)
+      return null;
+    return CursorText.from(extracted.text, extracted.selectionStart,
+        extracted.selectionEnd, extracted.startOffset, true);
+  }
+
+  private static final class CursorText
+  {
+    final CharSequence text;
+    final int cursor;
+    final int offset;
+    final boolean endComplete;
+
+    private CursorText(CharSequence text, int cursor, int offset, boolean endComplete)
+    {
+      this.text = text;
+      this.cursor = cursor;
+      this.offset = offset;
+      this.endComplete = endComplete;
+    }
+
+    static CursorText from(CharSequence text, int start, int end, int offset, boolean endComplete)
+    {
+      if (text == null || start != end || start < 0 || start > text.length())
+        return null;
+      return new CursorText(text, start, offset, endComplete);
+    }
+
+    CzechAccent previous_letter()
+    {
+      return CzechAccent.precedingLetter(text, cursor);
     }
   }
 
@@ -385,7 +823,11 @@ public final class KeyEventHandler
           sel_start = sel_end;
       }
       if (conn.setSelection(sel_start, sel_end))
-        return; // Fallback to sending key events if [setSelection] failed
+      {
+        _typedword.refresh_current_word();
+        schedule_accent_label_refresh();
+        return;
+      }
     }
     move_cursor_fallback(d);
   }
@@ -420,7 +862,11 @@ public final class KeyEventHandler
         // empty and stop selection mode.
       } while (sel_start == sel_end);
       if (conn.setSelection(sel_start, sel_end))
-        return; // Fallback to sending key events if [setSelection] failed
+      {
+        _typedword.refresh_current_word();
+        schedule_accent_label_refresh();
+        return;
+      }
     }
     move_cursor_fallback(d);
   }
@@ -430,9 +876,14 @@ public final class KeyEventHandler
       example. */
   boolean can_set_selection(InputConnection conn)
   {
+    return !_move_cursor_force_fallback && !has_system_modifiers();
+  }
+
+  private boolean has_system_modifiers()
+  {
     final int system_mods =
       KeyEvent.META_CTRL_ON | KeyEvent.META_ALT_ON | KeyEvent.META_META_ON;
-    return !_move_cursor_force_fallback && (_meta_state & system_mods) == 0;
+    return (_meta_state & system_mods) != 0;
   }
 
   void move_cursor_fallback(int d)
@@ -540,50 +991,69 @@ public final class KeyEventHandler
     final int curs = et.selectionStart;
     // Notify the receiver as Android's [onUpdateSelection] is not triggered.
     if (conn.setSelection(curs, curs))
+    {
       _recv.selection_state_changed(false);
+      _typedword.delayed_refresh();
+      schedule_accent_label_refresh();
+    }
   }
 
-  /** The word that was replaced by a suggestion when the last action was to
-      enter a suggestion (with the space bar or the candidates view) or [null]
-      otherwise. */
-  String last_replaced_word = null;
-  /** Length of the text before the cursor that should be replaced by
-      backspace. */
-  int last_replacement_word_len = 0;
+  private static final class AutoCorrectionUndo
+  {
+    final String original;
+    final String correction;
+    final int start;
+    final int cursor;
 
-  /** Implement autocorrect when enabled in the settings. */
+    AutoCorrectionUndo(WordTarget target, String correction)
+    {
+      original = target.word;
+      this.correction = correction;
+      start = target.start;
+      cursor = target.start + correction.length() + 1;
+    }
+
+    boolean matches(WordTarget target)
+    {
+      return target != null && target.start == start && target.word.equals(correction);
+    }
+  }
+
   void handle_space_bar()
   {
-    if (_config.space_bar_auto_complete && _suggestions.count > 0
-        && !_typedword.is_selection_not_empty()
-        && _typedword.cursor_relative() == 0
-        && _last_action == LastAction.OTHER)
+    if (_config.space_bar_auto_complete && _suggestions.target != null)
     {
-      // Don't replace the typed word if unecessary to avoid flickering
-      String w = _suggestions.suggestions[0];
-      if (!w.equals(_typedword.get()))
+      WordTarget target = _typedword.validate(_suggestions.target);
+      String correction = target == null ? null : _suggestions.autocorrection(target);
+      if (correction != null && target.cursor == target.end
+          && replace_target(target, correction + " "))
       {
-        suggestion_entered(w, true);
+        _autoUndo = new AutoCorrectionUndo(target, correction);
+        _undoOnBackspace = true;
+        _autocap.typed(" ");
+        refresh_after_replacement();
         return;
       }
     }
     send_text(" ");
   }
 
-  /** Undo the last autocorrect. */
+  /** Undo the last autocorrection if the caret is still just after its space. */
   void handle_backspace()
   {
-    if (_last_action == LastAction.SUGGESTION_ENTERED
-        && last_replaced_word != null)
+    if (_undoOnBackspace && _autoUndo != null)
     {
-      replace_surrounding_text(last_replacement_word_len, 0, last_replaced_word + " ");
-      last_replaced_word = null;
-      _next_last_action = LastAction.SUGGESTION_UNDO;
+      _undoOnBackspace = false;
+      WordTarget target = _typedword.validate(_typedword.target());
+      if (_autoUndo.matches(target) && target.cursor == _autoUndo.cursor
+          && replace_target(target, _autoUndo.original))
+      {
+        _autoUndo = null;
+        refresh_after_replacement();
+        return;
+      }
     }
-    else
-    {
-      send_key_down_up(KeyEvent.KEYCODE_DEL);
-    }
+    send_key_down_up(KeyEvent.KEYCODE_DEL);
   }
 
   public static interface IReceiver extends Suggestions.Callback
@@ -592,6 +1062,9 @@ public final class KeyEventHandler
     public void set_shift_state(boolean state, boolean lock);
     public void set_compose_pending(boolean pending);
     public void selection_state_changed(boolean selection_is_ongoing);
+    public void sentence_context_changed();
+    public boolean shows_previous_accent_key();
+    public void set_previous_accent_ring(boolean ring);
     public InputConnection getCurrentInputConnection();
     public Handler getHandler();
   }
@@ -606,12 +1079,5 @@ public final class KeyEventHandler
       else if (should_disable)
         _recv.set_shift_state(false, false);
     }
-  }
-
-  public static enum LastAction
-  {
-    SUGGESTION_ENTERED,
-    SUGGESTION_UNDO,
-    OTHER
   }
 }

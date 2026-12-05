@@ -35,6 +35,8 @@ public final class KeyboardData
   public final boolean embedded_number_row;
   /** Whether extra keys from [method.xml] should be added to this layout. */
   public final boolean locale_extra_keys;
+  /** Whether to place extra keys from the user's preferences. */
+  public final boolean extra_keys;
   /** Position of every keys on the layout, see [getKeys()]. */
   private Map<KeyValue, KeyPos> _key_pos = null;
 
@@ -107,6 +109,8 @@ public final class KeyboardData
       for (; i_col <= i_col_end; i_col++)
       {
         Key col = row.keys.get(i_col);
+        if (col.verticalSwipe != null)
+          continue;
         int i_dir = p.dir;
         int i_dir_end = p.dir;
         if (p.dir == -1) { i_dir = 1; i_dir_end = 4; }
@@ -231,13 +235,14 @@ public final class KeyboardData
     return parse_keyboard(parser);
   }
 
-  private static KeyboardData parse_keyboard(XmlPullParser parser) throws Exception
+  static KeyboardData parse_keyboard(XmlPullParser parser) throws Exception
   {
     if (!expect_tag(parser, "keyboard"))
       throw error(parser, "Expected tag <keyboard>");
     boolean bottom_row = attribute_bool(parser, "bottom_row", true);
     boolean embedded_number_row = attribute_bool(parser, "embedded_number_row", false);
     boolean locale_extra_keys = attribute_bool(parser, "locale_extra_keys", true);
+    boolean extra_keys = attribute_bool(parser, "extra_keys", true);
     float specified_kw = attribute_float(parser, "width", 0f);
     String script = parser.getAttributeValue(null, "script");
     if (script != null && script.equals(""))
@@ -267,7 +272,8 @@ public final class KeyboardData
       }
     }
     float kw = (specified_kw != 0f) ? specified_kw : compute_max_width(rows);
-    return new KeyboardData(rows, kw, modmap, script, numpad_script, name, bottom_row, embedded_number_row, locale_extra_keys);
+    return new KeyboardData(rows, kw, modmap, script, numpad_script, name,
+        bottom_row, embedded_number_row, locale_extra_keys, extra_keys);
   }
 
   private static float compute_max_width(List<Row> rows)
@@ -288,6 +294,14 @@ public final class KeyboardData
   protected KeyboardData(List<Row> rows_, float kw, Modmap mm, String sc,
       String npsc, String name_, boolean bottom_row_, boolean embedded_number_row_, boolean locale_extra_keys_)
   {
+    this(rows_, kw, mm, sc, npsc, name_, bottom_row_, embedded_number_row_,
+        locale_extra_keys_, true);
+  }
+
+  private KeyboardData(List<Row> rows_, float kw, Modmap mm, String sc,
+      String npsc, String name_, boolean bottom_row_, boolean embedded_number_row_,
+      boolean locale_extra_keys_, boolean extra_keys_)
+  {
     float kh = 0.f;
     for (Row r : rows_)
       kh += r.height + r.shift;
@@ -301,6 +315,7 @@ public final class KeyboardData
     bottom_row = bottom_row_;
     embedded_number_row = embedded_number_row_;
     locale_extra_keys = locale_extra_keys_;
+    extra_keys = extra_keys_;
   }
 
   /** Copies the fields of a keyboard, with rows changed. */
@@ -308,7 +323,7 @@ public final class KeyboardData
   {
     return new KeyboardData(rows_, compute_max_width(rows_), modmap, script,
         numpad_script, name, bottom_row, embedded_number_row,
-        locale_extra_keys);
+        locale_extra_keys, extra_keys);
   }
 
   public static class Row
@@ -406,6 +421,10 @@ public final class KeyboardData
     public final KeyValue[] keys;
     /** Key accessed by the anti-clockwise circle gesture. */
     public final KeyValue anticircle;
+    /** Default shortcut for both vertical swipe directions. */
+    public final KeyValue verticalSwipe;
+    /** Optional override for upward swipes. */
+    public final KeyValue upwardSwipe;
     /** Pack flags for every key values. Flags are: [F_LOC]. */
     private final int keysflags;
     /** Key width in relative unit. */
@@ -423,8 +442,16 @@ public final class KeyboardData
 
     protected Key(KeyValue[] ks, KeyValue antic, int f, float w, float s, String i, Role role_)
     {
+      this(ks, antic, null, null, f, w, s, i, role_);
+    }
+
+    private Key(KeyValue[] ks, KeyValue antic, KeyValue swipe, KeyValue swipeUp,
+        int f, float w, float s, String i, Role role_)
+    {
       keys = ks;
       anticircle = antic;
+      verticalSwipe = swipe;
+      upwardSwipe = swipeUp;
       keysflags = f;
       width = Math.max(w, 0f);
       shift = Math.max(s, 0f);
@@ -498,6 +525,22 @@ public final class KeyboardData
       keysflags |= parse_key_attr(parser, get_key_attr(parser, "key8", "s"), ks, 8);
       /* Other key attributes */
       KeyValue anticircle = parse_nonloc_key_attr(parser, "anticircle");
+      String swipe = parser.getAttributeValue(null, "swipe");
+      String swipeUp = parser.getAttributeValue(null, "swipe_up");
+      if (swipeUp != null && (swipe == null || swipeUp.isEmpty()))
+        throw error(parser, "'swipe_up' requires a nonempty override and a 'swipe' shortcut");
+      KeyValue verticalSwipe = null;
+      if (swipe != null)
+      {
+        if (swipe.isEmpty() || ks[0] == null)
+          throw error(parser, "'swipe' requires a nonempty shortcut and a tap key");
+        for (int i = 1; i < ks.length; i++)
+          if (ks[i] != null)
+            throw error(parser, "'swipe' cannot be combined with directional shortcuts");
+        if (anticircle != null)
+          throw error(parser, "'swipe' cannot be combined with 'anticircle'");
+        verticalSwipe = KeyValue.getKeyByName(swipe);
+      }
       float width = attribute_float(parser, "width", 1f);
       float shift = attribute_float(parser, "shift", 0.f);
       String indication = parser.getAttributeValue(null, "indication");
@@ -505,7 +548,9 @@ public final class KeyboardData
       Role role = (role_str == null) ? Role.Normal : Role.parse(role_str);
       while (parser.next() != XmlPullParser.END_TAG)
         continue;
-      return new Key(ks, anticircle, keysflags, width, shift, indication, role);
+      KeyValue upwardSwipe = swipeUp == null ? null : KeyValue.getKeyByName(swipeUp);
+      return new Key(ks, anticircle, verticalSwipe, upwardSwipe, keysflags, width, shift,
+          indication, role);
     }
 
     /** Whether key at [index] as [flag]. */
@@ -517,7 +562,8 @@ public final class KeyboardData
     /** New key with the width multiplied by 's'. */
     public Key scaleWidth(float s)
     {
-      return new Key(keys, anticircle, keysflags, width * s, shift, indication, role);
+      return new Key(keys, anticircle, verticalSwipe, upwardSwipe, keysflags, width * s, shift,
+          indication, role);
     }
 
     public void getKeys(Map<KeyValue, KeyPos> dst, int row, int col)
@@ -538,7 +584,7 @@ public final class KeyboardData
       for (int j = 0; j < keys.length; j++) ks[j] = keys[j];
       ks[i] = kv;
       int flags = (keysflags & ~(ALL_FLAGS << i));
-      return new Key(ks, anticircle, flags, width, shift, indication, role);
+      return new Key(ks, anticircle, verticalSwipe, upwardSwipe, flags, width, shift, indication, role);
     }
 
     public Key withWidth(float w)
@@ -553,7 +599,7 @@ public final class KeyboardData
 
     public Key withWidthAndShift(float w, float s)
     {
-      return new Key(keys, anticircle, keysflags, w, s, indication, role);
+      return new Key(keys, anticircle, verticalSwipe, upwardSwipe, keysflags, w, s, indication, role);
     }
 
     public boolean hasValue(KeyValue kv)
@@ -598,7 +644,8 @@ public final class KeyboardData
       for (int i = 0; i < ks.length; i++)
         if (k.keys[i] != null)
           ks[i] = apply(k.keys[i], k.keyHasFlag(i, Key.F_LOC));
-      return new Key(ks, k.anticircle, k.keysflags, k.width, k.shift, k.indication, k.role);
+      return new Key(ks, k.anticircle, k.verticalSwipe, k.upwardSwipe, k.keysflags, k.width,
+          k.shift, k.indication, k.role);
     }
   }
 

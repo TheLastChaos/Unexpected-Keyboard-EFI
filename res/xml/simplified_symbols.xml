@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<keyboard script="latin" bottom_row="false" extra_keys="false" embedded_number_row="true">
+  <row>
+    <key c="1"/>
+    <key c="2"/>
+    <key c="3"/>
+    <key c="4"/>
+    <key c="5"/>
+    <key c="6"/>
+    <key c="7"/>
+    <key c="8"/>
+    <key c="9"/>
+    <key c="0"/>
+  </row>
+  <row>
+    <key c="\@" ne="€"/>
+    <key c="\#" ne="£"/>
+    <key c="$" ne="¥"/>
+    <key c="%" ne="^"/>
+    <key c="&amp;" ne="|"/>
+    <key c="*" ne="~"/>
+    <key c="(" ne="&lt;"/>
+    <key c=")" ne="&gt;"/>
+    <key c="["/>
+    <key c="]"/>
+  </row>
+  <row>
+    <key c="{"/>
+    <key c="}"/>
+    <key c="-" ne="–"/>
+    <key c="_"/>
+    <key c="+"/>
+    <key c="=" ne="±"/>
+    <key c="/" ne="\\"/>
+    <key c="\?" ne="'"/>
+    <key c="!" ne="&quot;"/>
+    <key role="action" c="backspace" w="delete_word" ne="delete"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" role="action" c="switch_text" ne="config" nw="change_method"/>
+    <key width="1.15" c="," ne=";"/>
+    <key width="4.7" role="space_bar" c="space_trackpad" n="switch_language_forward" s="switch_language_backward" w="cursor_left" e="cursor_right"/>
+    <key width="1.15" c="." ne=":"/>
+    <key width="1.5" role="action" c="enter" nw="voice_typing" ne="action"/>
+  </row>
+</keyboard>

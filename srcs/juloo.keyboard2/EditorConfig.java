@@ -1,5 +1,6 @@
 package juloo.keyboard2;
 
+import android.annotation.SuppressLint;
 import android.content.res.Resources;
 import android.os.Build.VERSION;
 import android.text.InputType;
@@ -39,6 +40,7 @@ public final class EditorConfig
   /** Suggestions. */
   // Doesn't override [_config.suggestions_enabled].
   public boolean should_show_candidates_view;
+  public boolean allow_sentence_correction;
 
   public EditorConfig() {}
 
@@ -86,7 +88,7 @@ public final class EditorConfig
         break;
     }
     /* setSelection fallback */
-    should_move_cursor_force_fallback = _should_move_cursor_force_fallback(info);
+    should_move_cursor_force_fallback = shouldUseCursorFallback(info.inputType, info.packageName);
     /* Autocapitalisation */
     caps_mode = info.inputType & TextUtils.CAP_MODE_SENTENCES;
     caps_initially_enabled = (info.initialCapsMode != 0);
@@ -101,6 +103,8 @@ public final class EditorConfig
     initial_sel_end = info.initialSelEnd;
     /* Suggestions */
     should_show_candidates_view = CandidatesView.should_show(info);
+    allow_sentence_correction = supportsSentenceCorrection(info.inputType, options,
+        should_show_candidates_view, should_move_cursor_force_fallback);
   }
 
   String actionLabel_of_imeAction(int action, Resources res)
@@ -121,22 +125,46 @@ public final class EditorConfig
     return res.getString(id);
   }
 
-  boolean _should_move_cursor_force_fallback(EditorInfo info)
+  static boolean shouldUseCursorFallback(int inputType, String packageName)
   {
-    // This catch Acode: which sets several variations at once.
-    if ((info.inputType & InputType.TYPE_MASK_VARIATION &
-          InputType.TYPE_TEXT_VARIATION_PASSWORD) != 0)
-      return true;
-    // Godot editor: Doesn't handle setSelection() but returns true.
-    return info.packageName.startsWith("org.godotengine.editor");
+    int variation = inputType & InputType.TYPE_MASK_VARIATION;
+    if ((inputType & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT)
+    {
+      if (variation == InputType.TYPE_TEXT_VARIATION_PASSWORD
+          || variation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+          || variation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD)
+        return true;
+      // Preserve the workaround for Acode's combined variations. Ordinary
+      // web text fields also share a bit with the password variation.
+      if (packageName != null && packageName.startsWith("com.foxdebug.acode")
+          && (variation & InputType.TYPE_TEXT_VARIATION_PASSWORD) != 0)
+        return true;
+    }
+    // Godot's editor reports success without moving the selection.
+    return packageName != null && packageName.startsWith("org.godotengine.editor");
+  }
+
+  @SuppressLint("InlinedApi")
+  static boolean supportsSentenceCorrection(int inputType, int options,
+      boolean wordSuggestionsAllowed, boolean cursorFallback)
+  {
+    // Use the word bar's editor-flag policy, including fields that explicitly
+    // request autocorrection alongside NO_SUGGESTIONS.
+    return wordSuggestionsAllowed && !cursorFallback && isProseField(inputType)
+      && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
   }
 
   /** Whether the caps state should be updated when input starts. [inputType]
       is the field from the editor info object. */
   boolean caps_should_update_state(EditorInfo info)
   {
-    int class_ = info.inputType & InputType.TYPE_MASK_CLASS;
-    int variation = info.inputType & InputType.TYPE_MASK_VARIATION;
+    return isProseField(info.inputType);
+  }
+
+  private static boolean isProseField(int inputType)
+  {
+    int class_ = inputType & InputType.TYPE_MASK_CLASS;
+    int variation = inputType & InputType.TYPE_MASK_VARIATION;
     if (class_ != InputType.TYPE_CLASS_TEXT)
       return false;
     switch (variation)

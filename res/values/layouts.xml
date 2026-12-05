@@ -52,6 +52,7 @@
     <item>latn_qwerty_az</item>
     <item>latn_qwerty_bqn</item>
     <item>latn_qwerty_br</item>
+    <item>latn_qwerty_cs_en</item>
     <item>latn_qwerty_cy</item>
     <item>latn_qwerty_cz</item>
     <item>latn_qwerty_da</item>
@@ -146,6 +147,7 @@
     <item>QWERTY (Azərbaycanca)</item>
     <item>QWERTY (BQN)</item>
     <item>QWERTY (Brasileiro)</item>
+    <item>Czech / English (Simple)</item>
     <item>QWERTY (Welsh)</item>
     <item>QWERTY (Czech)</item>
     <item>QWERTY (Danish)</item>
@@ -240,6 +242,7 @@
     <item>@xml/latn_qwerty_az</item>
     <item>@xml/latn_qwerty_bqn</item>
     <item>@xml/latn_qwerty_br</item>
+    <item>@xml/latn_qwerty_cs_en</item>
     <item>@xml/latn_qwerty_cy</item>
     <item>@xml/latn_qwerty_cz</item>
     <item>@xml/latn_qwerty_da</item>

@@ -15,8 +15,45 @@
   </PreferenceCategory>
   <PreferenceCategory android:title="@string/pref_category_suggestions">
     <CheckBoxPreference android:key="suggestions" android:title="@string/pref_suggestions_title" android:summary="@string/pref_suggestions_summary" android:defaultValue="true"/>
+    <juloo.keyboard2.prefs.IntSlideBarPreference android:key="suggestion_text_size"
+      android:dependency="suggestions" android:title="@string/suggestion_text_size_title"
+      android:summary="@string/suggestion_text_size_summary" android:defaultValue="14" min="10" max="24"/>
     <CheckBoxPreference android:key="space_bar_auto_complete" android:title="@string/pref_space_bar_auto_complete_title" android:summary="@string/pref_space_bar_auto_complete_summary" android:defaultValue="false"/>
     <CheckBoxPreference android:key="suggestions_add_space" android:title="@string/pref_suggestions_add_space_title" android:summary="@string/pref_suggestions_add_space_summary" android:defaultValue="true"/>
+    <CheckBoxPreference android:key="czech_sentence_correction"
+      android:dependency="suggestions"
+      android:title="@string/czech_sentence_settings_title"
+      android:summary="@string/czech_sentence_settings_needs_pack"
+      android:defaultValue="false"/>
+    <ListPreference android:key="sentence_suggestion_count" android:dependency="czech_sentence_correction"
+      android:title="@string/sentence_suggestion_count_title" android:summary="%s"
+      android:defaultValue="1" android:entries="@array/sentence_suggestion_count_values"
+      android:entryValues="@array/sentence_suggestion_count_values"/>
+    <PreferenceScreen android:title="@string/sentence_pack_management_title"
+      android:summary="@string/sentence_pack_management_summary">
+      <PreferenceScreen android:key="sentence_pack_cs" android:title="@string/sentence_pack_language_czech">
+        <Preference android:key="sentence_pack_cs_import"
+          android:title="@string/czech_sentence_pack_import"
+          android:summary="@string/czech_sentence_pack_import_summary"/>
+        <Preference android:key="sentence_pack_cs_download"
+          android:title="@string/czech_sentence_pack_download"
+          android:summary="@string/czech_sentence_pack_download_summary"/>
+        <Preference android:title="@string/czech_sentence_pack_account"
+          android:summary="@string/czech_sentence_pack_attribution"
+          android:selectable="false"/>
+      </PreferenceScreen>
+      <PreferenceScreen android:key="sentence_pack_en" android:title="@string/sentence_pack_language_english">
+        <Preference android:key="sentence_pack_en_import"
+          android:title="@string/czech_sentence_pack_import"
+          android:summary="@string/czech_sentence_pack_import_summary"/>
+        <Preference android:key="sentence_pack_en_download"
+          android:title="@string/czech_sentence_pack_download"
+          android:summary="@string/czech_sentence_pack_download_summary"/>
+        <Preference android:title="@string/czech_sentence_pack_account"
+          android:summary="@string/sentence_pack_english_attribution"
+          android:selectable="false"/>
+      </PreferenceScreen>
+    </PreferenceScreen>
   </PreferenceCategory>
   <PreferenceCategory android:title="@string/pref_category_typing">
     <ListPreference android:key="swipe_dist" android:title="@string/pref_swipe_dist_title" android:summary="@string/pref_swipe_dist_summary" android:defaultValue="15" android:entries="@array/pref_swipe_dist_entries" android:entryValues="@array/pref_swipe_dist_values"/>

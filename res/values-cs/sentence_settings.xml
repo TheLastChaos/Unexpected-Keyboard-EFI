@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="czech_sentence_settings_title">Opravy vět</string>
+  <string name="czech_sentence_settings_enabled_summary">Navrhuje opravy vět přímo v zařízení. Klepnutím použijete vybraný návrh.</string>
+  <string name="suggestion_text_size_title">Velikost textu návrhů</string>
+  <string name="suggestion_text_size_summary">%s sp</string>
+  <string name="sentence_suggestion_count_title">Maximální počet návrhů vět</string>
+  <string name="czech_sentence_settings_needs_pack">Pro opravy vět nainstalujte balíček jazykového modelu.</string>
+  <string name="sentence_pack_management_title">Balíčky modelů pro opravy vět</string>
+  <string name="sentence_pack_management_summary">Vyberte jazyk, ke kterému chcete balíček modelu přiřadit.</string>
+  <string name="sentence_pack_language_czech">Čeština</string>
+  <string name="sentence_pack_language_english">Angličtina</string>
+  <string name="sentence_pack_not_installed">Balíček modelu není nainstalován</string>
+  <string name="czech_sentence_pack_download">Stáhnout balíček modelu</string>
+  <string name="czech_sentence_pack_download_summary">Nainstalujte připravený balíček z adresy HTTPS pomocí jeho kontrolního součtu SHA-256.</string>
+  <string name="czech_sentence_pack_import">Importovat balíček modelu</string>
+  <string name="czech_sentence_pack_import_summary">Nainstalujte připravený balíček ze souboru v zařízení.</string>
+  <string name="czech_sentence_pack_account">Model a licence</string>
+  <string name="czech_sentence_pack_attribution">ufal/transformer-base-geccc-mate od Seznam.cz a Univerzity Karlovy (MFF, ÚFAL). Model českého tokenizátoru PDT z Universal Dependencies 2.5. CC BY-NC-SA 4.0.</string>
+  <string name="sentence_pack_english_attribution">gotutiyan/gec-bart-base od gotutiyan (MIT) vychází z modelu BART od Meta AI (Apache 2.0).</string>
+  <string name="czech_sentence_pack_url">Adresa HTTPS balíčku</string>
+  <string name="czech_sentence_pack_checksum">Kontrolní součet SHA-256</string>
+  <string name="czech_sentence_pack_checksum_help">Použijte kontrolní součet od důvěryhodného poskytovatele balíčku nebo z výstupu převodu.</string>
+  <string name="czech_sentence_pack_url_invalid">Zadejte adresu HTTPS.</string>
+  <string name="czech_sentence_pack_checksum_invalid">Zadejte přesně 64 šestnáctkových znaků.</string>
+  <string name="czech_sentence_pack_download_button">Stáhnout</string>
+  <string name="czech_sentence_pack_installing">Balíček se ověřuje a instaluje…</string>
+  <string name="czech_sentence_pack_installed">Balíček modelu je nainstalován.</string>
+  <string name="czech_sentence_pack_install_success">Balíček modelu je nainstalován a opravy vět jsou zapnuté.</string>
+  <string name="czech_sentence_pack_install_failed">Balíček modelu se nepodařilo nainstalovat. Zkontrolujte adresu URL a součet SHA-256.</string>
+  <string name="czech_sentence_pack_import_failed">Balíček modelu se nepodařilo importovat. Vyberte úplný balíček modelu pro tento jazyk ve formátu ZIP.</string>
+  <string name="czech_sentence_pack_no_picker">Výběr souboru není k dispozici.</string>
+</resources>

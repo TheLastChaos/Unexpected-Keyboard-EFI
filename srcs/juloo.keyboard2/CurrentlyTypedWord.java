@@ -3,256 +3,166 @@ package juloo.keyboard2;
 import android.os.Build.VERSION;
 import android.os.Handler;
 import android.view.KeyEvent;
-import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.ExtractedText;
+import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.SurroundingText;
-import java.util.List;
 
-/** Keep track of the word being typed. This also tracks whether the selection
-    is empty. */
+/** Resolve the candidate bar's target against the editor input connection. */
 public final class CurrentlyTypedWord
 {
-  InputConnection _ic = null;
-  Handler _handler;
-  Callback _callback;
+  private static final int TEXT_BEFORE = 256;
+  private static final int TEXT_AFTER = 128;
 
-  /** The currently typed word. */
-  StringBuilder _w = new StringBuilder();
-  /** This can be disabled if the editor doesn't support looking at the text
-      before the cursor. */
-  boolean _enabled = false;
-  /** The current word is empty while the selection is ongoing. */
-  boolean _has_selection = false;
-  /** Used to avoid concurrent refreshes in [delayed_refresh()]. */
-  boolean _refresh_pending = false;
+  private final Handler _handler;
+  private final Callback _callback;
+  private final ExtractedTextRequest _request = new ExtractedTextRequest();
+  private final Runnable _delayedRefresh = this::refresh_current_word;
 
-  /** The estimated cursor position in code points. Used to avoid expensive IPC
-      calls when the typed word can be estimated locally with [typed]. When the
-      cursor position gets out of sync, the text before the cursor is queried
-      again to the editor. */
-  int _cursor;
-  /** The cursor position within the current word relative to the end of the
-      word in chars. Equal to [0] when the cursor is at the end of the word. */
-  int _w_cursor;
+  private Config _config;
+  private InputConnection _ic;
+  private WordTarget _target;
+  private boolean _enabled;
+  private boolean _hasSelection;
 
-  public CurrentlyTypedWord(Handler h, Callback cb)
+  public CurrentlyTypedWord(Handler handler, Callback callback)
   {
-    _handler = h;
-    _callback = cb;
+    _handler = handler;
+    _callback = callback;
   }
 
-  public String get()
+  public WordTarget target()
   {
-    return _w.toString();
+    return _target;
   }
 
   public boolean is_selection_not_empty()
   {
-    return _has_selection;
+    return _hasSelection;
   }
 
-  /** The cursor position relative to the end of the word. */
-  public int cursor_relative()
+  public void started(Config config, InputConnection ic)
   {
-    return _w_cursor;
-  }
-
-  public void started(Config conf, InputConnection ic)
-  {
+    _config = config;
     _ic = ic;
-    _enabled = true;
-    EditorConfig e = conf.editor_config;
-    _has_selection = e.initial_sel_start != e.initial_sel_end;
-    _cursor = e.initial_sel_start;
-    _w_cursor = 0;
-    if (!_has_selection)
-    {
-      set_current_word(e.initial_text_before_cursor);
-      _w_cursor = (e.initial_text_after_cursor == null) ? 0 :
-        -append_chars(e.initial_text_after_cursor); 
-    }
+    _enabled = config.editor_config.should_show_candidates_view;
+    _hasSelection = config.editor_config.initial_sel_start != config.editor_config.initial_sel_end;
+    _target = null;
+    refresh_current_word();
   }
 
-  public void typed(String s)
+  public void finished()
   {
-    if (!_enabled)
-      return;
-    _has_selection = false;
-    type_chars(s);
-    callback();
+    _handler.removeCallbacks(_delayedRefresh);
+    _ic = null;
+    _enabled = false;
+    _hasSelection = false;
+    publish(null);
+  }
+
+  /** Called after the editor has accepted commitText. */
+  public void typed(String text)
+  {
+    _hasSelection = false;
+    refresh_current_word(WordTarget.endsWithWordCharacter(text));
   }
 
   public void selection_updated(int oldSelStart, int newSelStart, int newSelEnd)
   {
-    // Avoid the expensive [refresh_current_word] call when [typed] was called
-    // before.
+    boolean hadSelection = _hasSelection;
+    _hasSelection = newSelStart != newSelEnd;
     if (!_enabled)
       return;
-    boolean new_has_sel = newSelStart != newSelEnd;
-    if (new_has_sel || _has_selection) // Selection was on or is now on.
+    if (hadSelection || _hasSelection || _target == null || newSelStart != _target.cursor)
     {
-      _cursor = newSelStart;
-      _has_selection = new_has_sel;
-      refresh_current_word();
-    }
-    else if (newSelStart != _cursor)
-    {
-      _cursor = newSelStart;
-      _w_cursor += newSelStart - oldSelStart;
-      if (_w_cursor < -_w.length() || _w_cursor > 0)
-        refresh_current_word();
+      WordTarget actual = read_target(false);
+      // A late cursor notification from an earlier commit can arrive after a
+      // newer word was captured. Keep that newer word's typing state.
+      if (_target == null || !_target.samePositionAndContext(actual))
+        publish(actual);
     }
   }
 
   public void event_sent(int code, int meta)
   {
-    if (!_enabled)
-      return;
-    switch (code)
-    {
-      case KeyEvent.KEYCODE_DEL:
-        if (meta == 0 && _w.length() + _w_cursor > 0)
-          remove_surrounding_text(1, 0);
-        else
-          delayed_refresh();
-        break;
-      default:
-        delayed_refresh();
-        break;
-    }
+    if (!KeyEvent.isModifierKey(code))
+      delayed_refresh();
   }
 
-  public void remove_surrounding_text(int remove_before, int remove_after)
+  /** Clear stale candidates immediately while a sent event is being handled. */
+  public void delayed_refresh()
   {
     if (!_enabled)
       return;
-    int len = _w.length();
-    int c = len + _w_cursor;
-    _w.delete(Math.max(c - remove_before, 0), Math.max(Math.min(c + remove_after, len), 0));
-    _cursor -= remove_before;
-    _w_cursor -= remove_after;
-    callback();
+    _handler.removeCallbacks(_delayedRefresh);
+    publish(null);
+    _handler.postDelayed(_delayedRefresh, 50);
   }
 
-  void callback()
+  public void refresh_current_word()
   {
-    String w = _w.toString();
-    _callback.currently_typed_word(w);
+    refresh_current_word(false);
   }
 
-  /** Estimate the currently typed word after [chars] has been typed. */
-  void type_chars(CharSequence s, int start, int end)
+  public void refresh_current_word(boolean typing)
   {
-    int insert_start = 0;
-    // Iterate over code points as that's the unit of [_cursor].
-    for (int i = start; i < end;)
+    _handler.removeCallbacks(_delayedRefresh);
+    publish(read_target(typing));
+  }
+
+  /** Reacquire the range before a candidate can modify the editor. */
+  public WordTarget validate(WordTarget expected)
+  {
+    if (expected == null || !expected.samePositionAndContext(_target))
+      return null;
+    WordTarget actual = read_target(expected.canComplete);
+    return expected.samePositionAndContext(actual) ? actual : null;
+  }
+
+  private void publish(WordTarget target)
+  {
+    _target = target;
+    _callback.currently_typed_word(target);
+  }
+
+  private WordTarget read_target(boolean typing)
+  {
+    if (!_enabled || !_config.suggestions_enabled || _ic == null)
+      return null;
+    if (VERSION.SDK_INT >= 31)
     {
-      int c = Character.codePointAt(s, i);
-      i += Character.charCount(c);
-      _cursor++;
-      // [i >= end] might happen when the cursor is in the middle of a
-      // surrogate pair
-      if (!is_word_char(c) && i <= end)
-        insert_start = i;
+      SurroundingText surrounding = _ic.getSurroundingText(TEXT_BEFORE, TEXT_AFTER, 0);
+      if (surrounding != null)
+      {
+        if (surrounding.getSelectionStart() != surrounding.getSelectionEnd())
+          return null;
+        if (surrounding.getOffset() >= 0)
+        {
+          CharSequence text = surrounding.getText();
+          int cursor = surrounding.getSelectionStart();
+          return WordTarget.find(text, surrounding.getOffset(), cursor,
+              text != null && text.length() - cursor < TEXT_AFTER, typing);
+        }
+      }
     }
-    if (insert_start > 0)
-      _w.setLength(0);
-    _w.insert(Math.max(_w.length() + _w_cursor, 0), s, insert_start, end);
+
+    // Some editors cannot supply an absolute offset for surrounding text.
+    // Accept a complete extraction with a collapsed selection instead.
+    ExtractedText extracted = _ic.getExtractedText(_request, 0);
+    if (extracted == null || extracted.text == null || extracted.partialStartOffset != -1
+        || extracted.startOffset < 0 || extracted.selectionStart != extracted.selectionEnd)
+      return null;
+    int cursor = extracted.selectionStart;
+    if (cursor < 0 || cursor > extracted.text.length())
+      return null;
+    int start = Math.max(0, cursor - TEXT_BEFORE);
+    int end = Math.min(extracted.text.length(), cursor + TEXT_AFTER);
+    return WordTarget.find(extracted.text.subSequence(start, end), extracted.startOffset + start,
+        cursor - start, end == extracted.text.length(), typing);
   }
 
-  void type_chars(CharSequence s)
+  public interface Callback
   {
-    type_chars(s, 0, s.length());
-  }
-
-  /** Append chars to the current word without moving the cursor. Return the
-      number of characters that were added in the current word. */
-  int append_chars(CharSequence s, int start, int end)
-  {
-    int i = start;
-    while (i < end)
-    {
-      int c = Character.codePointAt(s, i);
-      if (!is_word_char(c))
-        break;
-      _w.appendCodePoint(c);
-      i += Character.charCount(c);
-    }
-    return i - start;
-  }
-
-  int append_chars(CharSequence s)
-  {
-    return append_chars(s, 0, s.length());
-  }
-
-  /** Refresh the current word by immediately querying the editor. */
-  void refresh_current_word()
-  {
-    Logs.debug("Refresh current word");
-    _refresh_pending = false;
-    _w_cursor = 0;
-    if (_has_selection)
-      set_current_word("");
-    else if (VERSION.SDK_INT >= 31)
-      set_current_word(_ic.getSurroundingText(20, 20, 0));
-    else
-      set_current_word(_ic.getTextBeforeCursor(20, 0));
-  }
-
-  /** Refresh the current word by immediately querying the editor. */
-  void set_current_word(CharSequence text_before_cursor)
-  {
-    _w.setLength(0);
-    if (text_before_cursor == null)
-      return;
-    int saved_cursor = _cursor;
-    type_chars(text_before_cursor.toString());
-    _cursor = saved_cursor;
-    callback();
-  }
-
-  /** Like above but take the text after the cursor into account. */
-  void set_current_word(SurroundingText st)
-  {
-    _w.setLength(0);
-    if (st == null)
-      return;
-    int saved_cursor = _cursor;
-    int st_sel = st.getSelectionStart();
-    CharSequence st_text = st.getText();
-    type_chars(st_text, 0, st_sel);
-    _w_cursor = -append_chars(st_text, st_sel, st_text.length());
-    _cursor = saved_cursor;
-    callback();
-  }
-
-  /** Wait some time to let the editor finishes reacting to changes and call
-      [refresh_current_word]. */
-  void delayed_refresh()
-  {
-    _refresh_pending = true;
-    _handler.postDelayed(delayed_refresh_run, 50);
-  }
-
-  Runnable delayed_refresh_run = new Runnable()
-  {
-    public void run()
-    {
-      if (_refresh_pending)
-        refresh_current_word();
-    }
-  };
-
-  /** A word is the longest consecutive sequence for which [is_word_char]
-      returns [true]. */
-  public static boolean is_word_char(int c)
-  {
-    return Character.isLetterOrDigit(c) || (c == '\'');
-  }
-
-  public static interface Callback
-  {
-    public void currently_typed_word(String word);
+    void currently_typed_word(WordTarget target);
   }
 }

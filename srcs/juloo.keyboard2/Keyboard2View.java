@@ -24,6 +24,8 @@ public class Keyboard2View extends View
   implements View.OnTouchListener, Pointers.IPointerEventHandler
 {
   private KeyboardData _keyboard;
+  private boolean _hasCzechCaronKey;
+  private boolean _czechRingContext;
 
   /** The key holding the shift key is used to set shift state from
       autocapitalisation. */
@@ -109,6 +111,7 @@ public class Keyboard2View extends View
     _keyboard = kw;
     _shift_key = _keyboard.findKeyWithValue(KeyValue.SHIFT);
     _compose_key = _keyboard.findKeyWithValue(KeyValue.COMPOSE);
+    _hasCzechCaronKey = containsCzechCaronKey(kw);
     KeyModifier.set_modmap(_keyboard.modmap);
     reset();
   }
@@ -149,6 +152,45 @@ public class Keyboard2View extends View
           KeyValue.SELECTION_MODE, selection_state, true);
   }
 
+  boolean hasCzechCaronKey()
+  {
+    return _hasCzechCaronKey;
+  }
+
+  void setCzechRingContext(boolean ring)
+  {
+    if (_czechRingContext != ring)
+    {
+      _czechRingContext = ring;
+      invalidate();
+    }
+  }
+
+  private static boolean containsCzechCaronKey(KeyboardData keyboard)
+  {
+    for (KeyboardData.Row row : keyboard.rows)
+      for (KeyboardData.Key key : row.keys)
+      {
+        if (isCzechCaronKey(key.verticalSwipe))
+          return true;
+        for (KeyValue value : key.keys)
+          if (isCzechCaronKey(value))
+            return true;
+      }
+    return false;
+  }
+
+  private static boolean isCzechCaronKey(KeyValue value)
+  {
+    return value != null && value.getKind() == KeyValue.Kind.Editing
+        && value.getEditing() == KeyValue.Editing.ACCENT_PREVIOUS_CARON;
+  }
+
+  private String getKeyLabel(KeyValue value)
+  {
+    return _czechRingContext && isCzechCaronKey(value) ? "˚" : value.getString();
+  }
+
   public KeyValue modifyKey(KeyValue k, Pointers.Modifiers mods)
   {
     return KeyModifier.modify(k, mods);
@@ -164,11 +206,58 @@ public class Keyboard2View extends View
 
   public void onPointerUp(KeyValue k, Pointers.Modifiers mods)
   {
-    // [key_up] must be called before [updateFlags]. The latter might disable
-    // flags.
-    _config.handler.key_up(k, mods);
+    dispatchPointerUp(k, mods, null);
+  }
+
+  public void onPointerTap(KeyboardData.Key key, KeyValue k, Pointers.Modifiers mods, float x, float y)
+  {
+    WordTouchEvidence.LetterTap tap = null;
+    if (isLetterKey(key.keys[0]) && isLetterKey(k))
+      tap = captureLetterTap(k.getChar(), mods, x, y);
+    dispatchPointerUp(k, mods, tap);
+  }
+
+  private void dispatchPointerUp(KeyValue k, Pointers.Modifiers mods, WordTouchEvidence.LetterTap tap)
+  {
+    // Update flags after dispatch because they may release a modifier.
+    _config.handler.key_up(k, mods, tap);
     updateFlags();
     invalidate();
+  }
+
+  private static boolean isLetterKey(KeyValue k)
+  {
+    return k != null && k.getKind() == KeyValue.Kind.Char && Character.isLetter(k.getChar());
+  }
+
+  private WordTouchEvidence.LetterTap captureLetterTap(char letter, Pointers.Modifiers mods,
+      float touchX, float touchY)
+  {
+    WordTouchEvidence.Capture capture = new WordTouchEvidence.Capture(
+        letter, touchX, touchY, _keyWidth, _tc.row_height);
+    // Use the same positions and dimensions as the rendered key frames.
+    float y = _tc.margin_top;
+    for (KeyboardData.Row row : _keyboard.rows)
+    {
+      y += row.shift * _tc.row_height;
+      float x = _marginLeft + _tc.margin_left;
+      float height = row.height * _tc.row_height - _tc.vertical_margin;
+      for (KeyboardData.Key key : row.keys)
+      {
+        x += key.shift * _keyWidth;
+        float width = key.width * _keyWidth - _tc.horizontal_margin;
+        KeyValue base = key.keys[0];
+        if (width > 0f && height > 0f && isLetterKey(base))
+        {
+          KeyValue value = modifyKey(base, mods);
+          if (isLetterKey(value))
+            capture.consider(value.getChar(), x, y, width, height);
+        }
+        x += key.width * _keyWidth;
+      }
+      y += row.height * _tc.row_height;
+    }
+    return capture.finish();
   }
 
   public void onPointerHold(KeyValue k, Pointers.Modifiers mods,
@@ -201,7 +290,8 @@ public class Keyboard2View extends View
     {
       case MotionEvent.ACTION_UP:
       case MotionEvent.ACTION_POINTER_UP:
-        _pointers.onTouchUp(event.getPointerId(event.getActionIndex()));
+        p = event.getActionIndex();
+        _pointers.onTouchUp(event.getX(p), event.getY(p), event.getPointerId(p));
         break;
       case MotionEvent.ACTION_DOWN:
       case MotionEvent.ACTION_POINTER_DOWN:
@@ -294,6 +384,8 @@ public class Keyboard2View extends View
   @Override
   public void onLayout(boolean changed, int left, int top, int right, int bottom)
   {
+    _pointers.setTrackpadBounds(_marginLeft, _config.marginTop,
+        right - left - _marginRight, bottom - top - _marginBottom);
     if (!changed)
       return;
     // Since SDK 30, this is done automatically:
@@ -352,6 +444,7 @@ public class Keyboard2View extends View
               _tc.keyboard_background_paint);
     }
 
+    boolean trackpadActive = _pointers.isTrackpadActive();
     float y = _tc.margin_top;
     for (KeyboardData.Row row : _keyboard.rows)
     {
@@ -376,23 +469,43 @@ public class Keyboard2View extends View
             case Normal: tc_key = _tc.key; break;
           }
         drawKeyFrame(canvas, x, y, keyW, keyH, tc_key);
-        if (k.keys[0] != null)
-          drawLabel(canvas, k.keys[0], keyW / 2f + x, y, keyH, isKeyDown, tc_key);
-        for (int i = 1; i < 9; i++)
-        {
-          if (k.keys[i] != null)
-            drawSubLabel(canvas, k.keys[i], x, y, keyW, keyH, i, isKeyDown, tc_key);
-        }
-        drawIndication(canvas, k, x, y, keyW, keyH, _tc);
+        if (!trackpadActive)
+          drawKeyLabels(canvas, k, x, y, keyW, keyH, isKeyDown, tc_key);
         x += _keyWidth * k.width;
       }
       y += row.height * _tc.row_height;
     }
   }
 
+  private void drawKeyLabels(Canvas canvas, KeyboardData.Key key, float x, float y,
+      float width, float height, boolean isKeyDown, Theme.Computed.Key theme)
+  {
+    boolean hasSingleHint = key.verticalSwipe != null && key.upwardSwipe == null;
+    float labelHeight = hasSingleHint ? height * 0.72f : height;
+    if (key.keys[0] != null)
+      drawLabel(canvas, key.keys[0], x + width / 2f, y, labelHeight, isKeyDown, theme);
+    if (key.verticalSwipe != null)
+    {
+      if (key.upwardSwipe != null)
+        drawSubLabel(canvas, key.upwardSwipe, x, y, width, height, 7, isKeyDown, theme);
+      drawSubLabel(canvas, key.verticalSwipe, x, y, width, height, 8, isKeyDown, theme);
+      return;
+    }
+    for (int i = 1; i < 9; i++)
+    {
+      if (key.keys[i] == null)
+        continue;
+      KeyValue value = modifyKey(key.keys[i], _mods);
+      if (value != null)
+        drawSubLabel(canvas, value, x, y, width, height, i, isKeyDown, theme);
+    }
+    drawIndication(canvas, key, x, y, width, height, _tc);
+  }
+
   @Override
   public void onDetachedFromWindow()
   {
+    _pointers.cancelTrackpadPresses();
     super.onDetachedFromWindow();
   }
 
@@ -457,7 +570,7 @@ public class Keyboard2View extends View
       return;
     float textSize = scaleTextSize(kv, true);
     Paint p = tc.label_paint(kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT), labelColor(kv, isKeyDown, false), textSize);
-    canvas.drawText(kv.getString(), x, (keyH - p.ascent() - p.descent()) / 2f + y, p);
+    canvas.drawText(getKeyLabel(kv), x, (keyH - p.ascent() - p.descent()) / 2f + y, p);
   }
 
   private void drawSubLabel(Canvas canvas, KeyValue kv, float x, float y,
@@ -466,9 +579,6 @@ public class Keyboard2View extends View
   {
     Paint.Align a = LABEL_POSITION_H[sub_index];
     Vertical v = LABEL_POSITION_V[sub_index];
-    kv = modifyKey(kv, _mods);
-    if (kv == null)
-      return;
     float textSize = scaleTextSize(kv, false);
     Paint p = tc.sublabel_paint(kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT), labelColor(kv, isKeyDown, true), textSize, a);
     float subPadding = _config.keyPadding;
@@ -480,7 +590,7 @@ public class Keyboard2View extends View
       x += keyW / 2f;
     else
       x += (a == Paint.Align.LEFT) ? subPadding : keyW - subPadding;
-    String label = kv.getString();
+    String label = getKeyLabel(kv);
     int label_len = label.length();
     // Limit the label of string keys to 3 characters
     if (label_len > 3 && kv.getKind() == KeyValue.Kind.String)
