@@ -33,6 +33,11 @@ and each letter shows a single shortcut hint.
 
 ## Get started
 
+[Download the Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/Unexpected-Keyboard-debug.apk)
+
+Install the APK and open **Unexpected Keyboard (Debug)**. Tap **Enable keyboard**
+to enable it in Android settings, then **Select keyboard** to start using it.
+
 New installs select **Czech / English (Simple)** by default. On an existing
 install, choose it under **Layouts** in keyboard settings. Swipe diagonally
 up-right from **123** to open those settings. Install the word dictionaries
