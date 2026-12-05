@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="dictation_starting">Loading dictation · Cancel</string>
+  <string name="dictation_listening">Listening · Stop dictation</string>
+  <string name="dictation_finishing">Finishing dictation · Cancel</string>
+  <string name="dictation_setup_needed">Enable microphone access and download a speech model in Dictation settings.</string>
+  <string name="dictation_field_unavailable">Built-in dictation is unavailable in this field.</string>
+  <string name="dictation_failed">Dictation stopped. %1$s</string>
+  <string name="dictation_pending">Heard: %1$s</string>
+  <string name="dictation_insert">Insert at cursor</string>
+  <string name="dictation_review">Dictated while editing</string>
+  <string name="dictation_review_overlap">The recognizer revised words you edited. Review the full phrase before inserting it.</string>
+  <string name="dictation_discard">Discard</string>
+</resources>

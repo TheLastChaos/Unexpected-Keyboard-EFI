@@ -35,15 +35,43 @@ With a Czech / English layout, type a letter first, then tap **´** beside
 
 ### Clipboard history and text replacements
 
-Enable clipboard history in the history panel. Use **Settings → Clipboard**
-to choose how many clips to keep and how long to keep them.
+Enable clipboard history in the history panel. In **EFI settings → Clipboard
+and text replacements**, choose how many clips to keep and how long to keep them.
 
-Under **Typing → Text replacements**, save a shortcut and the text it should
+Open **Text replacements** in that same section to save a shortcut and the text it should
 expand to. For example, save `ss` as `:-)`, then type `ss` followed by Space
 or punctuation. Set the default trailing-space behavior there, then override
 it on any saved replacement. Choose **No space** for a form field that expects
 an exact value. Press Backspace immediately after an expansion to restore the
 shortcut and the Space or punctuation you originally typed.
+
+### Dictate while editing
+
+Open **EFI settings → Dictation**, enable built-in dictation, grant microphone
+access, and download **Moondream Parakeet Ultra** once (about 671 MB). Swipe
+diagonally up-left on Enter or Search to start. Tap **Stop dictation** to
+finish. The microphone stays active while you type, move the cursor, or tap a
+word or sentence correction. Editing keeps the words already visible. If you
+speak over an edit, tap **Heard** to insert the remaining words at your cursor.
+Long or ambiguous phrases open for review. Hold **Heard** to review or discard
+any phrase. Switching fields or hiding the keyboard ends the session and
+clears any uninserted phrases. The default dictation mode opens your existing
+voice keyboard.
+
+To reclaim storage, open **EFI settings → Dictation → Delete downloaded engine**.
+The row shows the installed model and its size. After deletion you can download
+the preset again or choose a custom source.
+
+Recognition runs on the phone and keeps audio in memory. The preset supports
+Czech and English. To use a different host or compatible Parakeet TDT export,
+enter an HTTPS model manifest URL in Dictation settings. The manifest lists
+the encoder, decoder, joiner, and token vocabulary with sizes and SHA-256
+digests. [Downloadable example manifest](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/parakeet-ultra-v1/parakeet-ultra.json) · [Model files](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/tag/parakeet-ultra-v1)
+
+The optional weights are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+Moondream post-trained NVIDIA’s Parakeet TDT 0.6B v3, and Marmalade STT
+converted the transducer to INT8 ONNX. This fork uses the same exported files.
+[Model card](https://huggingface.co/moondream/parakeet-ultra) · [Original export and attribution](https://github.com/maxwhipw/marmalade-stt-engines/releases/tag/v1)
 
 ### Word suggestions and sentence corrections
 
@@ -66,9 +94,11 @@ corrections separately. Tap a proposal to apply it.
 
 ## Get started
 
-[Download the latest Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/latest/download/Unexpected-Keyboard-debug.apk)
+[Download the latest Unexpected Keyboard EFI APK for Android](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/latest/download/Unexpected-Keyboard-debug.apk)
 
-Install the APK and open **Unexpected Keyboard (Debug)**. Tap **Enable keyboard**
+If you already use the EFI debug build, choose **Update** when installing the APK to keep your settings.
+
+For a fresh install, open **Unexpected Keyboard EFI** and tap **Enable keyboard**
 to enable it in Android settings, then **Select keyboard** to start using it.
 The build instructions below produce an APK from the current source.
 
@@ -80,8 +110,8 @@ layout or add another one.
 
 ## Sentence model downloads
 
-Download an inference-ready ZIP and keep it intact. In **Suggestions → Sentence
-model packs**, choose the matching language, then **Import model pack**.
+Download an inference-ready ZIP and keep it intact. In **EFI settings → Sentence
+corrections → Sentence model packs**, choose the matching language, then **Import model pack**.
 Each manual includes the steps to rebuild the pack and its published SHA-256.
 
 | Language | Complete ZIP | Build manual |

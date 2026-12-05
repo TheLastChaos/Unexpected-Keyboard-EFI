@@ -7,7 +7,7 @@ and contractions from the model's tokenized training output.
 
 [Download the complete English model ZIP (765.1 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/english-gec-bart-base.zip)
 
-In keyboard settings, select **Suggestions → Sentence model packs → English →
+Open **EFI settings → Sentence corrections → Sentence model packs → English →
 Import model pack** and choose the intact ZIP. For **Download model pack**, enter
 the link above and the published SHA-256 below. Installation enables
 **Sentence correction**. The current layout's explicit word dictionary sets

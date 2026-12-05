@@ -76,7 +76,6 @@ android {
         "proguard-rules.pro")
       isShrinkResources = true
       isDebuggable = false
-      resValue("string", "app_name", "@string/app_name_release")
       signingConfig = signingConfigs["release"]
       isCrunchPngs = false // Reproducibility
     }
@@ -86,7 +85,6 @@ android {
       isShrinkResources = false
       isDebuggable = true
       applicationIdSuffix = ".debug"
-      resValue("string", "app_name", "@string/app_name_debug")
       resValue("bool", "debug_logs", "true")
       signingConfig = signingConfigs["debug"]
     }

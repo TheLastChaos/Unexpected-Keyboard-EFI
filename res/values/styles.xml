@@ -164,6 +164,7 @@
   </style>
   <style name="appTheme" parent="@android:style/Theme.DeviceDefault.DayNight"/>
   <style name="settingsTheme" parent="appTheme">
+    <item name="android:preferenceCategoryStyle">@style/SettingsCategory</item>
     <!-- Setting this in the activity theme so it propagate to nested
          preference screens. -->
     <item name="android:fitsSystemWindows">true</item>

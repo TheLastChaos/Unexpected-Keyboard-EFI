@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="dictation_starting">Načítání diktování · Zrušit</string>
+  <string name="dictation_listening">Poslouchám · Zastavit</string>
+  <string name="dictation_finishing">Dokončování diktování · Zrušit</string>
+  <string name="dictation_setup_needed">V nastavení diktování povolte přístup k mikrofonu a stáhněte řečový model.</string>
+  <string name="dictation_field_unavailable">V tomto poli není vestavěné diktování dostupné.</string>
+  <string name="dictation_failed">Diktování bylo zastaveno. %1$s</string>
+  <string name="dictation_pending">Rozpoznáno: %1$s</string>
+  <string name="dictation_insert">Vložit na pozici kurzoru</string>
+  <string name="dictation_review">Nadiktováno během úprav</string>
+  <string name="dictation_review_overlap">Rozpoznávač změnil slova, která jste upravili. Před vložením si přečtěte celou frázi.</string>
+  <string name="dictation_discard">Zahodit</string>
+</resources>

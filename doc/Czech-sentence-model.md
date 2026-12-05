@@ -9,15 +9,16 @@ the device is unlocked.
 
 [Download the complete Czech model ZIP (382.6 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/ufal-czech-gec.zip)
 
-In keyboard settings, open **Suggestions → Sentence model packs → Czech**.
+Open **EFI settings → Sentence corrections → Sentence model packs → Czech**.
 Use **Import model pack** to select the intact ZIP. For **Download model pack**,
 enter the HTTPS URL and the SHA-256 from the pack provider. The keyboard checks
 that the pack is compatible with Czech, stores it in its private model
 directory, and enables **Sentence correction** after installation. Inference
 then works offline. You can disable the feature in keyboard settings.
 
-Under **Suggestions**, **Suggestion text size** sets the font and height of the
-word and sentence areas. **Maximum sentence suggestions** defaults to one. You
+Under **Word suggestions**, **Suggestion text size** sets the font and height of the
+word and sentence areas. Under **Sentence corrections**, **Maximum sentence suggestions**
+defaults to one. You
 can request up to three distinct proposals from the same beam search. Tap a
 sentence suggestion to apply it.
 

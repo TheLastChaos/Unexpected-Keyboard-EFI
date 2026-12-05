@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="speech_settings_title">Diktování</string>
+  <string name="speech_builtin">Diktovat pomocí této klávesnice</string>
+  <string name="speech_builtin_summary">Během diktování můžete dál psát a upravovat text. Vypnutím se vrátíte k externí hlasové klávesnici.</string>
+  <string name="speech_installed">Nainstalovaný model: %1$s</string>
+  <string name="speech_needs_model">Pro diktování si stáhněte řečový model.</string>
+  <string name="speech_unsupported">Diktování vyžaduje odemknuté zařízení se systémem Android 7.0 nebo novějším.</string>
+  <string name="speech_microphone">Oprávnění k mikrofonu</string>
+  <string name="speech_mic_allowed">Klávesnice má přístup k mikrofonu</string>
+  <string name="speech_mic_required">Pro offline diktování povolte klávesnici přístup k mikrofonu.</string>
+  <string name="speech_mic_explanation">Při diktování klávesnice používá mikrofon. Zvuk se zpracovává přímo v tomto zařízení.</string>
+  <string name="speech_mic_continue">Pokračovat</string>
+  <string name="speech_mic_settings">Přístup k mikrofonu povolte v nastavení aplikace.</string>
+  <string name="speech_preset_download">Stáhnout Moondream Parakeet Ultra</string>
+  <string name="speech_preset_summary">671 MB · Čeština, angličtina a další evropské jazyky. Úprava modelu NVIDIA Parakeet od Moondream, převod do INT8 ONNX od Marmalade STT. CC BY 4.0.</string>
+  <string name="speech_custom_download">Stáhnout z vlastní adresy</string>
+  <string name="speech_custom_summary">Nainstaluje kompatibilní model Parakeet TDT podle manifestu staženého přes HTTPS.</string>
+  <string name="speech_custom_url">HTTPS adresa manifestu</string>
+  <string name="speech_custom_invalid_url">Zadejte HTTPS adresu manifestu.</string>
+  <string name="speech_download_button">Stáhnout</string>
+  <string name="speech_cancel_download">Zrušit stahování modelu</string>
+  <string name="speech_downloading">Stahování · %1$d%%</string>
+  <string name="speech_verifying">Ověřuje se kompatibilita modelu…</string>
+  <string name="speech_cancelling">Ukončování stahování…</string>
+  <string name="speech_installed_toast">Řečový model je připraven</string>
+  <string name="speech_download_failed">Řečový model se nepodařilo nainstalovat. %1$s</string>
+  <string name="speech_remove_engine">Smazat stažený model</string>
+  <string name="speech_engine_generic">Řečový model</string>
+  <string name="speech_engine_size">%1$s · %2$s</string>
+  <string name="speech_remove_question">Smazat model %1$s z tohoto zařízení? Později si ho můžete stáhnout znovu.</string>
+  <string name="speech_delete">Smazat</string>
+  <string name="speech_removing">Mazání řečového modelu…</string>
+  <string name="speech_removed">Řečový model byl smazán</string>
+  <string name="speech_remove_failed">Řečový model se nepodařilo smazat. %1$s</string>
+</resources>

@@ -7,6 +7,7 @@ import android.preference.PreferenceActivity;
 public class SettingsActivity extends PreferenceActivity
 {
   private CzechSentencePackSettings _sentencePack;
+  private SpeechPackSettings _speechPack;
   @Override
   public void onCreate(Bundle savedInstanceState)
   {
@@ -22,6 +23,7 @@ public class SettingsActivity extends PreferenceActivity
     catch (Exception _e) { fallbackEncrypted(); return; }
     addPreferencesFromResource(R.xml.settings);
     _sentencePack = new CzechSentencePackSettings(this);
+    _speechPack = new SpeechPackSettings(this);
     new TextReplacementSettings(this);
 
     boolean foldableDevice = FoldStateTracker.isFoldableDevice(this);
@@ -45,6 +47,8 @@ public class SettingsActivity extends PreferenceActivity
     super.onStart();
     if (_sentencePack != null)
       _sentencePack.onStart();
+    if (_speechPack != null)
+      _speechPack.onStart();
   }
 
   @Override
@@ -55,10 +59,20 @@ public class SettingsActivity extends PreferenceActivity
   }
 
   @Override
+  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
+  {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    if (_speechPack != null && requestCode == SpeechPackSettings.REQUEST_MIC)
+      _speechPack.onPermissionResult();
+  }
+
+  @Override
   protected void onStop()
   {
     if (_sentencePack != null)
       _sentencePack.onStop();
+    if (_speechPack != null)
+      _speechPack.onStop();
     DirectBootAwarePreferences
       .copy_preferences_to_protected_storage(this,
           getPreferenceManager().getSharedPreferences());

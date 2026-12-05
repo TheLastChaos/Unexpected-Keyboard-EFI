@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name" translatable="false">Unexpected Keyboard EFI</string>
     <string name="app_name_release">Unexpected Keyboard</string>
     <string name="app_name_debug">Unexpected Keyboard (Debug)</string>
     <string name="short_description">Lightweight and privacy-conscious virtual keyboard for Android.</string>
@@ -8,6 +9,12 @@
     <string name="pref_portrait_unfolded">In portrait mode unfolded</string>
     <string name="pref_landscape">In landscape mode</string>
     <string name="pref_landscape_unfolded">In landscape mode unfolded</string>
+    <string name="settings_efi">EFI settings</string>
+    <string name="settings_legacy">Legacy settings</string>
+    <string name="settings_keyboard_layouts">Keyboard layouts</string>
+    <string name="settings_word_suggestions">Word suggestions</string>
+    <string name="settings_sentence_corrections">Sentence corrections</string>
+    <string name="settings_clipboard_replacements">Clipboard and text replacements</string>
     <string name="pref_category_layout">Layout</string>
     <string name="pref_label_brightness">Adjust label brightness</string>
     <string name="pref_keyboard_opacity">Adjust keyboard background opacity</string>

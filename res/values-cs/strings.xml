@@ -6,6 +6,12 @@
     <string name="store_description">Hlavní funkcí je možnost psát více znaků posunutím kláves směrem k rohům.\n\nTato aplikace byla původně navržena pro programátory používající Termux.\nNyní je ideální pro každodenní použití.\n\nTato aplikace neobsahuje žádné reklamy a je Open Source.</string>
     <string name="pref_portrait">V režimu na výšku</string>
     <string name="pref_landscape">V režimu na šířku</string>
+    <string name="settings_efi">Nastavení EFI</string>
+    <string name="settings_legacy">Původní nastavení</string>
+    <string name="settings_keyboard_layouts">Rozvržení klávesnice</string>
+    <string name="settings_word_suggestions">Návrhy slov</string>
+    <string name="settings_sentence_corrections">Opravy vět</string>
+    <string name="settings_clipboard_replacements">Schránka a nahrazování textu</string>
     <string name="pref_category_layout">Rozvržení</string>
     <string name="pref_label_brightness">Upravit jas nápisu</string>
     <string name="pref_keyboard_opacity">Upravit průhlednost pozadí klávesnice</string>

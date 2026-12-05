@@ -48,6 +48,7 @@ public class Keyboard2 extends InputMethodService
   private Suggestions _suggestions;
   private KeyEventHandler _keyeventhandler;
   private SentenceCorrectionController _sentence_correction;
+  private KeyboardDictation _dictation;
   private boolean _input_view_active;
   private boolean _show_sentence_area;
   private String _sentence_language;
@@ -159,6 +160,7 @@ public class Keyboard2 extends InputMethodService
     Receiver recvr = this.new Receiver();
     _suggestions = new Suggestions(recvr, _config);
     _keyeventhandler = new KeyEventHandler(this, _config, recvr, _suggestions);
+    _dictation = new KeyboardDictation(this, _keyeventhandler::dictation_text_changed);
     _sentence_correction = new SentenceCorrectionController(_handler,
         new SentenceCorrectionController.Host()
         {
@@ -196,8 +198,17 @@ public class Keyboard2 extends InputMethodService
   }
 
   @Override
+  public void onStartInput(EditorInfo info, boolean restarting)
+  {
+    super.onStartInput(info, restarting);
+    if (_dictation != null)
+      _dictation.inputStarted(info, restarting);
+  }
+
+  @Override
   public void onFinishInput()
   {
+    _dictation.cancel();
     _input_view_active = false;
     if (_sentence_correction != null)
       _sentence_correction.setActive(false);
@@ -208,6 +219,8 @@ public class Keyboard2 extends InputMethodService
 
   @Override
   public void onDestroy() {
+    _dictation.cancel();
+    Config.globalPrefs().unregisterOnSharedPreferenceChangeListener(this);
     _sentence_correction.close();
     _suggestions.close();
     super.onDestroy();
@@ -221,6 +234,7 @@ public class Keyboard2 extends InputMethodService
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
     _candidates_view.setSentenceWidthChangeListener(_sentence_correction::invalidate);
+    _dictation.attach(_keyboard_container_view.findViewById(R.id.dictation_controls));
   }
 
   InputMethodManager get_imm()
@@ -319,6 +333,8 @@ public class Keyboard2 extends InputMethodService
     _config.refresh(getResources(), _foldStateTracker.isUnfolded(), _dictionaries);
     refresh_current_dictionary();
     // Refreshing the theme config requires re-creating the views
+    if (KeyboardDictation.enabled())
+      _config.shouldOfferVoiceTyping = true;
     if (prev_theme != _config.theme)
     {
       create_keyboard_view();
@@ -376,6 +392,8 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void setInputView(View v)
   {
+    if (v != _keyboard_container_view && _dictation != null)
+      _dictation.cancel();
     ViewParent parent = v.getParent();
     if (parent != null && parent instanceof ViewGroup)
       ((ViewGroup)parent).removeView(v);
@@ -388,19 +406,23 @@ public class Keyboard2 extends InputMethodService
   public void onComputeInsets(Insets insets)
   {
     super.onComputeInsets(insets);
-    if (_candidates_view == null || !_candidates_view.isAttachedToWindow()
-        || !_candidates_view.isShown() || _candidates_view.getHeight() == 0)
+    if (_keyboard_container_view == null)
       return;
-    // Candidates are part of our input view. Include them if the system's
-    // starting bounds were limited to the keys below the candidate bar.
+    View bar = _keyboard_container_view.findViewById(R.id.dictation_controls);
+    if (!bar.isShown())
+      bar = _candidates_view;
+    if (!bar.isAttachedToWindow() || !bar.isShown() || bar.getHeight() == 0)
+      return;
+    // Include all controls above the keys in the IME's touchable window.
     int[] position = new int[2];
-    _candidates_view.getLocationInWindow(position);
+    bar.getLocationInWindow(position);
     int top = position[1];
     insets.contentTopInsets = Math.min(insets.contentTopInsets, top);
     insets.visibleTopInsets = Math.min(insets.visibleTopInsets, top);
     if (insets.touchableInsets == Insets.TOUCHABLE_INSETS_REGION)
       insets.touchableRegion.union(new android.graphics.Rect(position[0], top,
-          position[0] + _candidates_view.getWidth(), top + _candidates_view.getHeight()));
+          position[0] + bar.getWidth(), top + bar.getHeight() +
+          (bar != _candidates_view && _candidates_view.isShown() ? _candidates_view.getHeight() : 0)));
   }
 
   @Override
@@ -480,6 +502,8 @@ public class Keyboard2 extends InputMethodService
   public void onUpdateSelection(int oldSelStart, int oldSelEnd, int newSelStart, int newSelEnd, int candidatesStart, int candidatesEnd)
   {
     super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd);
+    if (oldSelStart != newSelStart || oldSelEnd != newSelEnd)
+      _dictation.selectionChanged(newSelStart, newSelEnd);
     _keyeventhandler.selection_updated(oldSelStart, newSelStart, newSelEnd,
         candidatesStart, candidatesEnd);
     if (oldSelStart != newSelStart || oldSelEnd != newSelEnd)
@@ -491,6 +515,7 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onFinishInputView(boolean finishingInput)
   {
+    _dictation.cancel();
     _input_view_active = false;
     _sentence_correction.setActive(false);
     super.onFinishInputView(finishingInput);
@@ -508,6 +533,8 @@ public class Keyboard2 extends InputMethodService
   @Override
   public void onSharedPreferenceChanged(SharedPreferences _prefs, String _key)
   {
+    if (!KeyboardDictation.enabled())
+      _dictation.cancel();
     refresh_config();
     show_current_layout();
   }
@@ -642,7 +669,9 @@ public class Keyboard2 extends InputMethodService
           break;
 
         case SWITCH_VOICE_TYPING:
-          if (!VoiceImeSwitcher.switch_to_voice_ime(Keyboard2.this, get_imm(),
+          if (KeyboardDictation.enabled())
+            _dictation.toggle();
+          else if (!VoiceImeSwitcher.switch_to_voice_ime(Keyboard2.this, get_imm(),
                 Config.globalPrefs()))
             _config.shouldOfferVoiceTyping = false;
           break;
@@ -695,6 +724,11 @@ public class Keyboard2 extends InputMethodService
     public Handler getHandler()
     {
       return _handler;
+    }
+
+    public void before_manual_edit()
+    {
+      _dictation.beforeEdit();
     }
 
     public void sentence_context_changed()

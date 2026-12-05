@@ -1,5 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:hardwareAccelerated="false" android:orientation="vertical" android:background="?attr/colorKeyboard">
+  <LinearLayout android:id="@+id/dictation_controls"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:visibility="gone">
+    <Button android:id="@+id/dictation_status"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:minHeight="40dp"
+      android:paddingTop="0dp"
+      android:paddingBottom="0dp"
+      android:textAllCaps="false"/>
+    <Button android:id="@+id/dictation_pending"
+      android:layout_width="0dp"
+      android:layout_weight="1"
+      android:layout_height="wrap_content"
+      android:minHeight="40dp"
+      android:paddingTop="0dp"
+      android:paddingBottom="0dp"
+      android:singleLine="true"
+      android:ellipsize="end"
+      android:textAllCaps="false"/>
+  </LinearLayout>
   <juloo.keyboard2.suggestions.CandidatesView android:id="@+id/candidates_view" style="@style/candidates_view">
     <LinearLayout android:id="@+id/candidates_sentence"
       android:layout_width="match_parent"

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="speech_settings_title">Dictation</string>
+  <string name="speech_builtin">Dictate with this keyboard</string>
+  <string name="speech_builtin_summary">Keep typing and editing while the microphone listens. Turn off to use your external voice keyboard.</string>
+  <string name="speech_installed">Installed engine: %1$s</string>
+  <string name="speech_needs_model">Download a speech model to use built-in dictation.</string>
+  <string name="speech_unsupported">Built-in dictation requires Android 7.0 or later and an unlocked device.</string>
+  <string name="speech_microphone">Microphone permission</string>
+  <string name="speech_mic_allowed">Allowed for this keyboard</string>
+  <string name="speech_mic_required">Allow access to dictate offline with this keyboard.</string>
+  <string name="speech_mic_explanation">The keyboard uses the microphone while you dictate. Audio is processed on this device.</string>
+  <string name="speech_mic_continue">Continue</string>
+  <string name="speech_mic_settings">Open app settings to allow microphone access.</string>
+  <string name="speech_preset_download">Download Moondream Parakeet Ultra</string>
+  <string name="speech_preset_summary">671 MB · Czech, English and other European languages. Moondream’s adaptation of NVIDIA Parakeet, converted to INT8 ONNX by Marmalade STT. CC BY 4.0.</string>
+  <string name="speech_custom_download">Download from a custom URL</string>
+  <string name="speech_custom_summary">Install a compatible Parakeet TDT model from its HTTPS manifest.</string>
+  <string name="speech_custom_url">HTTPS manifest URL</string>
+  <string name="speech_custom_invalid_url">Enter an HTTPS manifest URL.</string>
+  <string name="speech_download_button">Download</string>
+  <string name="speech_cancel_download">Cancel model download</string>
+  <string name="speech_downloading">Downloading · %1$d%%</string>
+  <string name="speech_verifying">Checking model compatibility…</string>
+  <string name="speech_cancelling">Cancelling download…</string>
+  <string name="speech_installed_toast">Speech model ready</string>
+  <string name="speech_download_failed">Could not install speech model. %1$s</string>
+  <string name="speech_remove_engine">Delete downloaded engine</string>
+  <string name="speech_engine_generic">Speech model</string>
+  <string name="speech_engine_size">%1$s · %2$s</string>
+  <string name="speech_remove_question">Delete %1$s from this device? You can download it again later.</string>
+  <string name="speech_delete">Delete</string>
+  <string name="speech_removing">Deleting speech model…</string>
+  <string name="speech_removed">Speech model removed</string>
+  <string name="speech_remove_failed">Could not delete the speech model. %1$s</string>
+</resources>

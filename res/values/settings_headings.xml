@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="SettingsCategory">
+    <item name="android:selectable">false</item>
+    <item name="android:layout">@layout/pref_settings_section</item>
+    <item name="android:shouldDisableView">false</item>
+  </style>
+</resources>

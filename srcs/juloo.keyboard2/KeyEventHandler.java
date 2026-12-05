@@ -152,6 +152,7 @@ public final class KeyEventHandler
         _autocap.stop();
         break;
       case Slider:
+        _recv.before_manual_edit();
         _replacementUndo = null;
         // Don't wait for the next key_up and move the cursor right away. This
         // is called after the trigger distance have been travelled.
@@ -178,6 +179,9 @@ public final class KeyEventHandler
       _undoOnBackspace = false;
       _replacementUndo = null;
     }
+    if (key.getKind() != KeyValue.Kind.Modifier && key.getKind() != KeyValue.Kind.Compose_pending
+        && (key.getKind() != KeyValue.Kind.Event || key.getEvent() == KeyValue.Event.ACTION))
+      _recv.before_manual_edit();
     Pointers.Modifiers old_mods = _mods;
     update_meta_state(mods);
     switch (key.getKind())
@@ -207,6 +211,7 @@ public final class KeyEventHandler
   {
     if (!is_published_suggestion(text))
       return;
+    _recv.before_manual_edit();
     WordTarget target = _typedword.validate(_suggestions.target);
     if (target == null)
     {
@@ -251,6 +256,7 @@ public final class KeyEventHandler
   @Override
   public void paste_from_clipboard_pane(String content)
   {
+    _recv.before_manual_edit();
     _undoOnBackspace = false;
     _replacementUndo = null;
     send_text(content);
@@ -460,6 +466,7 @@ public final class KeyEventHandler
 
   void apply_sentence(SentenceTarget shown, String replacement, String language)
   {
+    _recv.before_manual_edit();
     SentenceTarget current = sentence_target(language);
     if (shown != null && current != null && shown.samePositionAndContext(current)
         && replace_sentence_target(current, replacement))
@@ -587,6 +594,14 @@ public final class KeyEventHandler
     return text != null && text.startOffset >= 0 && text.partialStartOffset == -1
       && text.startOffset + Math.min(text.selectionStart, text.selectionEnd) == start
       && text.startOffset + Math.max(text.selectionStart, text.selectionEnd) == end;
+  }
+
+  void dictation_text_changed()
+  {
+    _autoUndo = null;
+    _undoOnBackspace = false;
+    _replacementUndo = null;
+    refresh_after_replacement();
   }
 
   private void refresh_after_replacement()
@@ -724,7 +739,7 @@ public final class KeyEventHandler
     }
   }
 
-  private CursorText read_cursor_text(InputConnection conn, int before, int after)
+  static CursorText read_cursor_text(InputConnection conn, int before, int after)
   {
     // Read text and selection together, including after taps in the editor
     // and when the previous selection notification has yet to arrive.
@@ -750,7 +765,7 @@ public final class KeyEventHandler
         extracted.selectionEnd, extracted.startOffset, true);
   }
 
-  private static final class CursorText
+  static final class CursorText
   {
     final CharSequence text;
     final int cursor;
@@ -782,7 +797,7 @@ public final class KeyEventHandler
 
   /** Query the cursor position. The extracted text is empty. Returns [null] if
       the editor doesn't support this operation. */
-  ExtractedText get_cursor_pos(InputConnection conn)
+  static ExtractedText get_cursor_pos(InputConnection conn)
   {
     if (_move_cursor_req == null)
     {
@@ -1145,6 +1160,7 @@ public final class KeyEventHandler
     public void set_compose_pending(boolean pending);
     public void selection_state_changed(boolean selection_is_ongoing);
     public void sentence_context_changed();
+    public default void before_manual_edit() {}
     public boolean shows_previous_accent_key();
     public void set_previous_accent_ring(boolean ring);
     public InputConnection getCurrentInputConnection();
