@@ -66,7 +66,7 @@ corrections separately. Tap a proposal to apply it.
 
 ## Get started
 
-[Download the previously published Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/Unexpected-Keyboard-debug.apk)
+[Download the latest Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/latest/download/Unexpected-Keyboard-debug.apk)
 
 Install the APK and open **Unexpected Keyboard (Debug)**. Tap **Enable keyboard**
 to enable it in Android settings, then **Select keyboard** to start using it.
