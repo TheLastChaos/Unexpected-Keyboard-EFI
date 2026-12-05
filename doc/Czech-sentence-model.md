@@ -7,8 +7,10 @@ decoder with ONNX Runtime. It uses four-beam decoding and a maximum of 256
 WordPiece positions. The pack requires Android 7.0 or later and is available after
 the device is unlocked.
 
+[Download the complete Czech model ZIP (382.6 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/ufal-czech-gec.zip)
+
 In keyboard settings, open **Suggestions → Sentence model packs → Czech**.
-Use **Import model pack** to select a local ZIP. For **Download model pack**,
+Use **Import model pack** to select the intact ZIP. For **Download model pack**,
 enter the HTTPS URL and the SHA-256 from the pack provider. The keyboard checks
 that the pack is compatible with Czech, stores it in its private model
 directory, and enables **Sentence correction** after installation. Inference
@@ -31,9 +33,11 @@ Petr Pechman, Milan Straka, Jana Straková, and Jakub Náplava. “Refining Czec
 Insights from a Multi-Experiment Approach.” Text, Speech, and Dialogue (2026).
 [Paper](https://arxiv.org/abs/2506.22402)
 
-The included Czech PDT data file is the Universal Dependencies 2.5 release
-`czech-pdt-ud-2.5-191206.udpipe`, also under CC BY-NC-SA 4.0. UDPipe 1 execution
-code uses MPL 2.0. [UDPipe model release](https://hdl.handle.net/11234/1-3131),
+The pack includes the unchanged Czech PDT data file
+`czech-pdt-ud-2.5-191206.udpipe` from the Universal Dependencies 2.5 UDPipe model
+release by Milan Straka and Jana Straková. The data file and the converted
+Czech checkpoint are distributed under CC BY-NC-SA 4.0 for noncommercial
+use. UDPipe 1 execution code uses MPL 2.0. [UDPipe model release](https://hdl.handle.net/11234/1-3131),
 [UDPipe source](https://github.com/ufal/udpipe),
 [CC BY-NC-SA 4.0 legal code](https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en)
 
@@ -89,7 +93,7 @@ jar --create --no-manifest --file build/gec-dev/ufal-czech-gec.zip -C build/gec-
 (Get-FileHash -Algorithm SHA256 -LiteralPath 'build/gec-dev/ufal-czech-gec.zip').Hash
 ```
 
-The pack built for this change is 401,194,657 bytes (382.6 MiB) with SHA-256
+The published ZIP is 401,194,657 bytes (382.6 MiB) with SHA-256
 `95ccf7d3a52df295ba45773446167ad275fc49f28ef1b16a88f7ef283209d45e`.
 Timestamps in ZIP entries can produce a different archive hash on another run.
 

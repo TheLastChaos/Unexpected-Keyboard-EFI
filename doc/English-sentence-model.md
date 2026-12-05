@@ -5,10 +5,13 @@ the cached ONNX encoder and decoder. English input uses the checkpoint's
 case-sensitive byte-level BPE tokenizer. The preview restores punctuation
 and contractions from the model's tokenized training output.
 
+[Download the complete English model ZIP (765.1 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/english-gec-bart-base.zip)
+
 In keyboard settings, select **Suggestions → Sentence model packs → English →
-Import model pack** and choose `english-gec-bart-base.zip`. Turn on **Sentence
-correction** in Suggestions.
-The current layout's explicit word dictionary sets the correction language.
+Import model pack** and choose the intact ZIP. For **Download model pack**, enter
+the link above and the published SHA-256 below. Installation enables
+**Sentence correction**. The current layout's explicit word dictionary sets
+the correction language.
 When it has no explicit dictionary, the keyboard uses the active Android input
 subtype and then the primary device locale. Tags such as `en-US` and `en-GB`
 select English and `cs-CZ` selects Czech. Each pack handles its own language.
@@ -70,8 +73,8 @@ jar --create --no-manifest --file build/gec-en-dev/english-gec-bart-base.zip -C 
 (Get-FileHash -Algorithm SHA256 -LiteralPath 'build/gec-en-dev/english-gec-bart-base.zip').Hash
 ```
 
-The pack built for this change is 802,267,057 bytes (765.1 MiB). Its optional
-SHA-256 is `c50027df7edb67c42110073b71932169f3be76335e666627c53d121ad3c7964e`.
+The published ZIP is 802,267,057 bytes (765.1 MiB) with SHA-256
+`c50027df7edb67c42110073b71932169f3be76335e666627c53d121ad3c7964e`.
 ZIP timestamps can lead to different hashes on another run.
 
 ## Verify the export

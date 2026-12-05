@@ -39,9 +39,18 @@ up-right from **123** to open those settings. Install the word dictionaries
 you want to use, or follow the model pack guides to add offline sentence
 correction. Letter shortcuts can be edited in the app's custom layout editor.
 
-[Custom layouts and remapping](doc/Custom-layouts.md) ·
-[Czech sentence model](doc/Czech-sentence-model.md) ·
-[English sentence model](doc/English-sentence-model.md)
+[Custom layouts and remapping](doc/Custom-layouts.md)
+
+## Sentence model downloads
+
+Download an inference-ready ZIP and keep it intact. In **Suggestions → Sentence
+model packs**, choose the matching language, then **Import model pack**.
+Each manual includes the steps to rebuild the pack and its published SHA-256.
+
+| Language | Complete ZIP | Build manual |
+| --- | --- | --- |
+| Czech | [Download (382.6 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/ufal-czech-gec.zip) | [Build the Czech pack](doc/Czech-sentence-model.md) |
+| English | [Download (765.1 MiB)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/english-gec-bart-base.zip) | [Build the English pack](doc/English-sentence-model.md) |
 
 ## Upstream Unexpected Keyboard
 
