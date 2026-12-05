@@ -1,48 +1,80 @@
 # Unexpected Keyboard EFI
 
 An Android fork of Unexpected Keyboard for Czech and English, designed for the
-cover and inner screens of the Samsung Galaxy Z Fold. The iPhone keyboard
-inspired the simpler letter layout, the separate numbers and symbols page, and
-the spacebar cursor trackpad. Everyday punctuation sits beside the spacebar,
-and each letter shows a single shortcut hint.
+cover and inner screens of the Samsung Galaxy Z Fold.
+
+## Intended use
+
+The simplified layouts are for people moving from an iPhone to Android who
+want typing to feel familiar. Tap letters as usual, use **123** and **ABC** to
+move between the letter and symbols pages, and hold the spacebar to move the
+cursor. The letter page keeps **,** and **.** beside the spacebar. Swipes add
+editing actions to the keys already under your thumbs.
+
+Choose **Czech / English (Simple)** for QWERTZ with dedicated Czech accent keys,
+or **Czech / English (Simple QWERTY)** for the QWERTY arrangement. The
+**English (Simple QWERTZ)** and **English (Simple QWERTY)** variants use that
+space for wider keys. All four use the same editing gestures.
+
+| Key | Gesture | Result |
+| --- | --- | --- |
+| Backspace | Swipe left | Delete the previous word |
+| **V** | Swipe down / up | Paste / open clipboard history |
+| **C** | Swipe up or down | Copy the selection |
+| **A** | Swipe up / down | Select the word at the cursor / select all |
+| Spacebar | Swipe left or right | Move the cursor |
+| Spacebar | Swipe up or down | Switch the language for word and sentence corrections |
+| Spacebar | Hold and drag | Use the keyboard as a cursor trackpad |
+| **123** or **ABC** | Swipe up | Cycle the layouts you added in Settings |
+| **123** or **ABC** | Swipe diagonally up-right | Open keyboard settings |
+| Enter or Search | Swipe diagonally up-left | Start dictation when available |
+
+With a Czech / English layout, type a letter first, then tap **´** beside
+**L** or **ˇ** beside **M** to add the accent. The key beside **M** shows
+**˚** after a U and can turn `u` into `ů`.
+
+### Clipboard history and text replacements
+
+Enable clipboard history in the history panel. Use **Settings → Clipboard**
+to choose how many clips to keep and how long to keep them.
+
+Under **Typing → Text replacements**, save a shortcut and the text it should
+expand to. For example, save `ss` as `:-)`, then type `ss` followed by Space
+or punctuation. Set the default trailing-space behavior there, then override
+it on any saved replacement. Choose **No space** for a form field that expects
+an exact value. Press Backspace immediately after an expansion to restore the
+shortcut and the Space or punctuation you originally typed.
+
+### Word suggestions and sentence corrections
+
+Word suggestions follow the word you're editing, including after a space.
+Install the Czech or English word dictionary for spelling and grammar
+suggestions. The optional offline sentence model packs offer full sentence
+corrections separately. Tap a proposal to apply it.
 
 ## What changed
 
-- **Simpler typing layout.** Czech / English (Simple) is a QWERTZ layout with
-  dedicated comma and period keys. Tap **123** for a numbers and symbols page
-  that stays open while you type, then tap **ABC** to return. You can also
-  enable a number row with symbol shortcuts on the letter page.
-- **Spacebar gestures.** Swipe up or down to switch the language for word and
-  sentence corrections. Swipe left or right to move the cursor, or hold the
-  spacebar to use the whole keyboard as a four-direction cursor trackpad.
-- **Czech accents.** Type the letter first, then tap **´** beside **L** or
-  **ˇ** beside **M** to change the letter before the cursor. Beside **M**, the
-  key shows **˚** after a U and can turn `u` into `ů`.
-- **Editing shortcuts.** Swipe **A** up to select the current word or down to
-  select all. Swipe **C** to copy, **V** to paste, or Backspace left to delete
-  a word. Swipe diagonally up-left from Enter or Search to use dictation
-  when available.
-- **Corrections before completions.** Word suggestions follow the word you
-  are editing, including after a space. Czech and English spelling and
-  grammar corrections rank ahead of long-word completions. Tap location helps
-  rank likely typos. The bar skips next-word predictions.
-- **Optional offline sentence correction.** Import Czech and English model
-  packs separately. The sentence area adapts to the available keyboard width
-  and has controls for text size and the number of proposals. Tap a proposal
-  to apply it. Sentence inference runs on the device.
+- **Layout picker.** The four simplified layouts appear first in **Add an
+  alternate layout**. Upstream layouts appear below **Legacy original layouts**.
+- **Customization.** Enable a number row with symbol shortcuts on the letter
+  page, or customize the letter swipes in the app's custom layout editor.
+- **Word suggestions.** Ranking prioritizes spelling and grammar corrections
+  over long-word completions and uses tap location to identify likely typos.
+- **Sentence corrections.** The suggestion area adapts to the available
+  keyboard width. Adjust the text size and number of proposals in Settings.
+  The models run on the device.
 
 ## Get started
 
-[Download the Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/Unexpected-Keyboard-debug.apk)
+[Download the previously published Android APK (debug build)](https://github.com/TheLastChaos/Unexpected-Keyboard-EFI/releases/download/sentence-model-packs-v1/Unexpected-Keyboard-debug.apk)
 
 Install the APK and open **Unexpected Keyboard (Debug)**. Tap **Enable keyboard**
 to enable it in Android settings, then **Select keyboard** to start using it.
+The build instructions below produce an APK from the current source.
 
-New installs select **Czech / English (Simple)** by default. On an existing
-install, choose it under **Layouts** in keyboard settings. Swipe diagonally
-up-right from **123** to open those settings. Install the word dictionaries
-you want to use, or follow the model pack guides to add offline sentence
-correction. Letter shortcuts can be edited in the app's custom layout editor.
+New installs select **Czech / English (Simple)**, the QWERTZ variant with accent
+keys. On an existing install, open keyboard settings to select a simplified
+layout or add another one.
 
 [Custom layouts and remapping](doc/Custom-layouts.md)
 

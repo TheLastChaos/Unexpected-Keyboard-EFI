@@ -158,7 +158,7 @@ public class Keyboard2 extends InputMethodService
     _config = Config.globalConfig();
     Receiver recvr = this.new Receiver();
     _suggestions = new Suggestions(recvr, _config);
-    _keyeventhandler = new KeyEventHandler(_config, recvr, _suggestions);
+    _keyeventhandler = new KeyEventHandler(this, _config, recvr, _suggestions);
     _sentence_correction = new SentenceCorrectionController(_handler,
         new SentenceCorrectionController.Host()
         {

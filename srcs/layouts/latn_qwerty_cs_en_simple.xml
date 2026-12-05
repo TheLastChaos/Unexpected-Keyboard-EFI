@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<keyboard name="Czech / English (Simple QWERTY)" script="latin" bottom_row="false" extra_keys="false">
+  <row>
+    <key c="q" swipe="\?"/>
+    <key c="w" swipe="~"/>
+    <key c="e" swipe="€"/>
+    <key c="r" swipe="|"/>
+    <key c="t" swipe=";"/>
+    <key c="y" swipe="'"/>
+    <key c="u" swipe="_"/>
+    <key c="i" swipe="`"/>
+    <key c="o" swipe="&lt;"/>
+    <key c="p" swipe="&gt;"/>
+  </row>
+  <row>
+    <key c="a" swipe="selectAll" swipe_up="selectWord"/>
+    <key c="s" swipe="£"/>
+    <key c="d" swipe="\\"/>
+    <key c="f" swipe="["/>
+    <key c="g" swipe="]"/>
+    <key c="h" swipe="-"/>
+    <key c="j" swipe="+"/>
+    <key c="k" swipe="="/>
+    <key c="l" swipe="/"/>
+    <key c="accent_previous_acute"/>
+  </row>
+  <row>
+    <key role="action" c="shift" n="capslock"/>
+    <key c="z" swipe="&quot;"/>
+    <key c="x" swipe="§"/>
+    <key c="c" swipe="copy"/>
+    <key c="v" swipe="paste" swipe_up="switch_clipboard"/>
+    <key c="b" swipe="{"/>
+    <key c="n" swipe="}"/>
+    <key c="m" swipe=":"/>
+    <key c="accent_previous_caron"/>
+    <key role="action" c="backspace" w="delete_word" ne="delete"/>
+  </row>
+  <row height="0.95">
+    <key width="1.5" role="action" c="switch_symbols" n="switch_forward" ne="config" nw="change_method"/>
+    <key width="1.15" c=","/>
+    <key width="4.7" role="space_bar" c="space_trackpad" n="switch_language_forward" s="switch_language_backward" w="cursor_left" e="cursor_right"/>
+    <key width="1.15" c="."/>
+    <key width="1.5" role="action" c="enter" nw="voice_typing" ne="action"/>
+  </row>
+</keyboard>

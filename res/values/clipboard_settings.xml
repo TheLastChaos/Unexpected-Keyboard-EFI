@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pref_clipboard_history_count">Maximum recent clipboard entries</string>
+  <string-array name="pref_clipboard_history_counts" translatable="false">
+    <item>1</item>
+    <item>3</item>
+    <item>6</item>
+    <item>10</item>
+    <item>20</item>
+    <item>50</item>
+  </string-array>
+</resources>

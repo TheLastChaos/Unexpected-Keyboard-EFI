@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="pref_category_clipboard">Schránka</string>
+  <string name="pref_clipboard_history_count">Maximální počet nedávných položek schránky</string>
+  <string name="pref_clipboard_history_duration">Doba uchování historie schránky</string>
+  <string name="pref_clipboard_history_duration_1">Nejvýše 1 minuta</string>
+  <string name="pref_clipboard_history_duration_5">Nejvýše 5 minut</string>
+  <string name="pref_clipboard_history_duration_30">Nejvýše 30 minut</string>
+  <string name="pref_clipboard_history_duration_stop">Do ukončení aplikace</string>
+</resources>

@@ -26,6 +26,35 @@ public class EditorConfigTest
   }
 
   @Test
+  public void textReplacementsWorkInOrdinaryTextAndRespectPrivateEditors()
+  {
+    int plain = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+    int password = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+    assertTrue(EditorConfig.supportsTextReplacements(plain, 0, false));
+    assertFalse(EditorConfig.supportsTextReplacements(plain,
+        EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING, false));
+    assertFalse(EditorConfig.supportsTextReplacements(plain, 0, true));
+    assertFalse(EditorConfig.supportsTextReplacements(password, 0, false));
+    assertFalse(EditorConfig.supportsTextReplacements(InputType.TYPE_NULL, 0, false));
+  }
+
+  @Test
+  public void addressFieldsSupportTextReplacementsWithoutSentenceCorrection()
+  {
+    int[] variations = {InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+      InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS, InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS,
+      InputType.TYPE_TEXT_VARIATION_URI};
+    for (int variation : variations)
+    {
+      int field = InputType.TYPE_CLASS_TEXT | variation;
+      assertTrue(EditorConfig.supportsTextReplacements(field, 0, false));
+      assertFalse(EditorConfig.supportsSentenceCorrection(field, 0, true, false));
+      assertFalse(EditorConfig.supportsTextReplacements(field,
+          EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING, false));
+    }
+  }
+
+  @Test
   public void preservesPasswordAndEditorSpecificRestrictions()
   {
     int password = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD;

@@ -10,11 +10,11 @@ Put initial contents into your file in one of these ways:
 
 When you have prepared suitable XML code in one of these ways, copy it to the clipboard and paste it into Unexpected Keyboard.
 
-## Customize Czech / English (Simple)
+## Customize the simple layouts
 
-In Settings, tap the current layout and select **Czech / English (Simple)** to use it. On this layout, swipe up or down on the spacebar to switch the suggestion language while keeping the same QWERTZ layout. Swipe toward the gear on **123** to open Settings. Under **Show number row**, select **Number row with symbols** to put `! @ # $ % ^ & * ( )` above the letters as shortcuts on `1` through `0`.
+In Settings, tap the current layout or **Add an alternate layout**. The four simple layouts appear first, with Czech / English and English versions in QWERTZ and QWERTY. Swipe up on **123** or **ABC** to cycle layouts when you have more than one. Swipe up or down on the spacebar to switch the suggestion language for the current layout. Swipe toward the gear on **123** to open Settings. Under **Show number row**, select **Number row with symbols** to put `! @ # $ % ^ & * ( )` above the letters as shortcuts on `1` through `0`.
 
-Swipe up on **A** to select the word at the cursor and down to select all. Swipe left on Backspace to delete a word. When voice typing is available, swipe diagonally up-left from the Enter, Search, or action key to start dictation. Hold the space bar and drag to move the cursor in any direction. Keep your finger near the edge to continue moving.
+Swipe up on **A** to select the word at the cursor and down to select all. Swipe up on **V** to open clipboard history or down to paste. Swipe left on Backspace to delete a word. When voice typing is available, swipe diagonally up-left from the Enter, Search, or action key to start dictation. Hold the space bar and drag to move the cursor in any direction. Keep your finger near the edge to continue moving.
 
 To remap a shortcut without rebuilding the app, copy the complete [Czech / English layout XML](../srcs/layouts/latn_qwerty_cs_en.xml). Tap the active layout in Settings, choose **Custom layout**, and replace the editor contents with the copied XML. Change the W key from `<key c="w" swipe="~"/>` to `<key c="w" swipe="°"/>` and tap **OK**. Tapping W still types the letter. Swiping up or down on W inserts °, and ° appears below the letter.
 

@@ -1,6 +1,7 @@
 package juloo.keyboard2;
 
 import android.annotation.SuppressLint;
+import android.content.Context;
 import android.os.Build.VERSION;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,6 +12,7 @@ import android.view.inputmethod.ExtractedTextRequest;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.SurroundingText;
 import java.util.Iterator;
+import java.util.Map;
 import juloo.keyboard2.suggestions.Suggestions;
 
 public final class KeyEventHandler
@@ -33,8 +35,10 @@ public final class KeyEventHandler
   /** Whether to force sending arrow keys to move the cursor when
       [setSelection] could be used instead. */
   boolean _move_cursor_force_fallback = false;
+  private final Context _context;
   private AutoCorrectionUndo _autoUndo;
   private boolean _undoOnBackspace;
+  private TextReplacementEdit _replacementUndo;
   private WordTarget _touchTarget;
   private WordTouchEvidence.LetterTap[] _wordTaps;
   private WordTouchEvidence.LetterTap _committingTap;
@@ -43,8 +47,9 @@ public final class KeyEventHandler
   private int _composing_end = -1;
   private final Runnable _refresh_accent_label = this::refresh_previous_accent_context;
 
-  public KeyEventHandler(Config conf, IReceiver recv, Suggestions sg)
+  public KeyEventHandler(Context context, Config conf, IReceiver recv, Suggestions sg)
   {
+    _context = context;
     _config = conf;
     _recv = recv;
     Handler handler = recv.getHandler();
@@ -62,6 +67,7 @@ public final class KeyEventHandler
     _autocap.started(_config, ic);
     _autoUndo = null;
     _undoOnBackspace = false;
+    _replacementUndo = null;
     _touchTarget = null;
     _wordTaps = null;
     _suggestions.started();
@@ -79,6 +85,7 @@ public final class KeyEventHandler
     _typedword.finished();
     _autoUndo = null;
     _undoOnBackspace = false;
+    _replacementUndo = null;
     _touchTarget = null;
     _wordTaps = null;
     _recv.getHandler().removeCallbacks(_refresh_accent_label);
@@ -92,6 +99,10 @@ public final class KeyEventHandler
     _composing_end = composingEnd;
     if (_autoUndo != null && (newSelStart != newSelEnd || newSelStart != _autoUndo.cursor))
       _undoOnBackspace = false;
+    // An earlier selection notification can arrive after the expansion has committed.
+    if (_replacementUndo != null && (newSelStart != newSelEnd || newSelStart != _replacementUndo.cursor)
+        && !replacement_at_caret(_recv.getCurrentInputConnection(), _replacementUndo))
+      _replacementUndo = null;
     _autocap.selection_updated(oldSelStart, newSelStart);
     _typedword.selection_updated(oldSelStart, newSelStart, newSelEnd);
     schedule_accent_label_refresh();
@@ -141,6 +152,7 @@ public final class KeyEventHandler
         _autocap.stop();
         break;
       case Slider:
+        _replacementUndo = null;
         // Don't wait for the next key_up and move the cursor right away. This
         // is called after the trigger distance have been travelled.
         handle_slider(key.getSlider(), key.getSliderRepeat(), true);
@@ -162,13 +174,16 @@ public final class KeyEventHandler
     if (key == null)
       return;
     if (key.getKind() != KeyValue.Kind.Editing || key.getEditing() != KeyValue.Editing.BACKSPACE)
+    {
       _undoOnBackspace = false;
+      _replacementUndo = null;
+    }
     Pointers.Modifiers old_mods = _mods;
     update_meta_state(mods);
     switch (key.getKind())
     {
-      case Char: send_text(String.valueOf(key.getChar()), tap); break;
-      case String: send_text(key.getString()); break;
+      case Char: send_keyboard_text(String.valueOf(key.getChar()), tap); break;
+      case String: send_keyboard_text(key.getString(), null); break;
       case Event: _recv.handle_event_key(key.getEvent()); break;
       case Keyevent: send_key_down_up(key.getKeyevent()); break;
       case Modifier: break;
@@ -206,6 +221,7 @@ public final class KeyEventHandler
       {
         _autoUndo = null;
         _undoOnBackspace = false;
+        _replacementUndo = null;
         send_text(" ");
       }
       return;
@@ -215,6 +231,7 @@ public final class KeyEventHandler
     {
       _autoUndo = null;
       _undoOnBackspace = false;
+      _replacementUndo = null;
       if (append_space)
         _autocap.typed(" ");
       refresh_after_replacement();
@@ -235,6 +252,7 @@ public final class KeyEventHandler
   public void paste_from_clipboard_pane(String content)
   {
     _undoOnBackspace = false;
+    _replacementUndo = null;
     send_text(content);
   }
 
@@ -386,6 +404,12 @@ public final class KeyEventHandler
     }
   }
 
+  private void send_keyboard_text(String text, WordTouchEvidence.LetterTap tap)
+  {
+    if (!try_text_replacement(text))
+      send_text(text, tap);
+  }
+
   void send_text(String text)
   {
     send_text(text, null);
@@ -442,6 +466,7 @@ public final class KeyEventHandler
     {
       _autoUndo = null;
       _undoOnBackspace = false;
+      _replacementUndo = null;
       refresh_after_replacement();
     }
     else
@@ -1019,8 +1044,63 @@ public final class KeyEventHandler
     }
   }
 
+  private boolean try_text_replacement(String separator)
+  {
+    if (!_config.editor_config.allow_text_replacements || has_system_modifiers()
+        || !TextReplacementEdit.isSeparator(separator))
+      return false;
+    Map<String, TextReplacements.Replacement> replacements = TextReplacements.load(_context);
+    if (replacements.isEmpty())
+      return false;
+
+    InputConnection conn = _recv.getCurrentInputConnection();
+    int before = TextReplacements.MAX_SHORTCUT_LENGTH + 2;
+    CursorText context = conn == null ? null : read_cursor_text(conn, before, 2);
+    if (context == null)
+      return false;
+    int start = Math.max(0, context.cursor - before);
+    int end = Math.min(context.text.length(), context.cursor + 2);
+    TextReplacementEdit edit = TextReplacementEdit.find(replacements, separator,
+        context.text.subSequence(start, end), context.offset + start, context.cursor - start,
+        context.endComplete && end == context.text.length());
+    if (edit == null || !replace_text_before_caret(conn, edit.shortcut, edit.inserted,
+          _composing_start >= 0))
+      return false;
+
+    _composing_start = -1;
+    _composing_end = -1;
+    _autoUndo = null;
+    _undoOnBackspace = false;
+    _replacementUndo = edit;
+    _autocap.typed(edit.separator);
+    refresh_after_replacement();
+    return true;
+  }
+
+  private boolean replacement_at_caret(InputConnection conn, TextReplacementEdit edit)
+  {
+    CursorText context = conn == null ? null : read_cursor_text(conn, edit.inserted.length(), 1);
+    return context != null && edit.matches(context.text, context.offset, context.cursor);
+  }
+
+  private boolean undo_text_replacement()
+  {
+    TextReplacementEdit undo = _replacementUndo;
+    _replacementUndo = null;
+    InputConnection conn = _recv.getCurrentInputConnection();
+    if (has_system_modifiers() || !replacement_at_caret(conn, undo)
+        || !replace_text_before_caret(conn, undo.inserted, undo.restored, _composing_start >= 0))
+      return false;
+    _composing_start = -1;
+    _composing_end = -1;
+    refresh_after_replacement();
+    return true;
+  }
+
   void handle_space_bar()
   {
+    if (try_text_replacement(" "))
+      return;
     if (_config.space_bar_auto_complete && _suggestions.target != null)
     {
       WordTarget target = _typedword.validate(_suggestions.target);
@@ -1038,9 +1118,11 @@ public final class KeyEventHandler
     send_text(" ");
   }
 
-  /** Undo the last autocorrection if the caret is still just after its space. */
+  /** Undo an immediate replacement or autocorrection before deleting a character. */
   void handle_backspace()
   {
+    if (_replacementUndo != null && undo_text_replacement())
+      return;
     if (_undoOnBackspace && _autoUndo != null)
     {
       _undoOnBackspace = false;

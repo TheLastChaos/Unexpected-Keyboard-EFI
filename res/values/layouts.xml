@@ -53,9 +53,11 @@
     <item>latn_qwerty_bqn</item>
     <item>latn_qwerty_br</item>
     <item>latn_qwerty_cs_en</item>
+    <item>latn_qwerty_cs_en_simple</item>
     <item>latn_qwerty_cy</item>
     <item>latn_qwerty_cz</item>
     <item>latn_qwerty_da</item>
+    <item>latn_qwerty_en_simple</item>
     <item>latn_qwerty_es</item>
     <item>latn_qwerty_et</item>
     <item>latn_qwerty_fi</item>
@@ -84,6 +86,7 @@
     <item>latn_qwertz_cz_diacritics</item>
     <item>latn_qwertz_cz_multifunctional</item>
     <item>latn_qwertz_de</item>
+    <item>latn_qwertz_en_simple</item>
     <item>latn_qwertz_fr_ch</item>
     <item>latn_qwertz_hu</item>
     <item>latn_qwertz_sk</item>
@@ -148,9 +151,11 @@
     <item>QWERTY (BQN)</item>
     <item>QWERTY (Brasileiro)</item>
     <item>Czech / English (Simple)</item>
+    <item>Czech / English (Simple QWERTY)</item>
     <item>QWERTY (Welsh)</item>
     <item>QWERTY (Czech)</item>
     <item>QWERTY (Danish)</item>
+    <item>English (Simple QWERTY)</item>
     <item>QWERTY (Español)</item>
     <item>QWERTY (eesti)</item>
     <item>QWERTY (Finnish)</item>
@@ -179,6 +184,7 @@
     <item>QWERTZ (Czech with diacritic keys)</item>
     <item>QWERTZ Multifunctional (Czech)</item>
     <item>QWERTZ (Deutsch)</item>
+    <item>English (Simple QWERTZ)</item>
     <item>QWERTZ (Swiss French)</item>
     <item>QWERTZ (Magyar)</item>
     <item>QWERTZ (Slovak)</item>
@@ -243,9 +249,11 @@
     <item>@xml/latn_qwerty_bqn</item>
     <item>@xml/latn_qwerty_br</item>
     <item>@xml/latn_qwerty_cs_en</item>
+    <item>@xml/latn_qwerty_cs_en_simple</item>
     <item>@xml/latn_qwerty_cy</item>
     <item>@xml/latn_qwerty_cz</item>
     <item>@xml/latn_qwerty_da</item>
+    <item>@xml/latn_qwerty_en_simple</item>
     <item>@xml/latn_qwerty_es</item>
     <item>@xml/latn_qwerty_et</item>
     <item>@xml/latn_qwerty_fi</item>
@@ -274,6 +282,7 @@
     <item>@xml/latn_qwertz_cz_diacritics</item>
     <item>@xml/latn_qwertz_cz_multifunctional</item>
     <item>@xml/latn_qwertz_de</item>
+    <item>@xml/latn_qwertz_en_simple</item>
     <item>@xml/latn_qwertz_fr_ch</item>
     <item>@xml/latn_qwertz_hu</item>
     <item>@xml/latn_qwertz_sk</item>

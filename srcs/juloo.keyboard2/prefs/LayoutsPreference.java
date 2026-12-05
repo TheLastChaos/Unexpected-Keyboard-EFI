@@ -6,9 +6,13 @@ import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.content.res.TypedArray;
+import android.graphics.Typeface;
 import android.util.AttributeSet;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.TextView;
+import androidx.core.view.ViewCompat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -21,6 +25,9 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
 {
   static final String KEY = "layouts";
   public static final String DEFAULT_LAYOUT_NAME = "latn_qwerty_cs_en";
+  private static final List<String> SIMPLE_LAYOUTS = Arrays.asList(DEFAULT_LAYOUT_NAME,
+      "latn_qwerty_cs_en_simple", "latn_qwertz_en_simple", "latn_qwerty_en_simple");
+  private static final int LEGACY_HEADER = -1;
   static final List<Layout> DEFAULT =
     Collections.singletonList(new NamedLayout(DEFAULT_LAYOUT_NAME));
   static final ListGroupPreference.Serializer<Layout> SERIALIZER =
@@ -146,15 +153,62 @@ public class LayoutsPreference extends ListGroupPreference<LayoutsPreference.Lay
   @Override
   ListGroupPreference.Serializer<Layout> get_serializer() { return SERIALIZER; }
 
+  /** Indices into the generated layout arrays, plus a non-selectable section heading. */
+  static List<Integer> picker_order(List<String> names)
+  {
+    List<Integer> order = new ArrayList<>(names.size() + 1);
+    for (String name : SIMPLE_LAYOUTS)
+    {
+      int index = names.indexOf(name);
+      if (index >= 0)
+        order.add(index);
+    }
+    order.add(LEGACY_HEADER);
+    for (int i = 0; i < names.size(); i++)
+      if (!SIMPLE_LAYOUTS.contains(names.get(i)))
+        order.add(i);
+    return order;
+  }
+
   void select_dialog(final SelectionCallback callback)
   {
-    ArrayAdapter layouts = new ArrayAdapter(getContext(), android.R.layout.simple_list_item_1, _layout_display_names);
-    new AlertDialog.Builder(getContext())
-      .setView(View.inflate(getContext(), R.layout.dialog_edit_text, null))
+    Context context = getContext();
+    List<String> names = get_layout_names(context.getResources());
+    List<Integer> order = picker_order(names);
+    List<String> labels = new ArrayList<>(order.size());
+    for (int index : order)
+      labels.add(index == LEGACY_HEADER ? context.getString(R.string.layout_picker_legacy)
+          : _layout_display_names[index]);
+
+    ArrayAdapter<String> layouts = new ArrayAdapter<String>(context,
+        android.R.layout.simple_list_item_1, labels)
+    {
+      @Override public boolean areAllItemsEnabled() { return false; }
+      @Override public boolean isEnabled(int position) { return order.get(position) != LEGACY_HEADER; }
+      @Override public int getViewTypeCount() { return 2; }
+      @Override public int getItemViewType(int position) { return isEnabled(position) ? 0 : 1; }
+
+      @Override
+      public View getView(int position, View convertView, ViewGroup parent)
+      {
+        TextView row = (TextView)super.getView(position, convertView, parent);
+        if (!isEnabled(position))
+        {
+          row.setTypeface(row.getTypeface(), Typeface.BOLD);
+          row.setTextSize(14);
+          ViewCompat.setAccessibilityHeading(row, true);
+        }
+        return row;
+      }
+    };
+    new AlertDialog.Builder(context)
       .setAdapter(layouts, new DialogInterface.OnClickListener(){
         public void onClick(DialogInterface _dialog, int which)
         {
-          String name = get_layout_names(getContext().getResources()).get(which);
+          int index = order.get(which);
+          if (index == LEGACY_HEADER)
+            return;
+          String name = names.get(index);
           switch (name)
           {
             case "system":

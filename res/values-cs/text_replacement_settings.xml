@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="text_replacements_title">Nahrazování textu</string>
+  <string name="text_replacements_summary">Po mezeře nebo interpunkci nahradí zkratku zvoleným textem.</string>
+  <string name="text_replacement_add">Přidat náhradu textu</string>
+  <string name="text_replacement_saved">Uložené náhrady</string>
+  <string name="text_replacement_empty">Žádné uložené náhrady</string>
+  <string name="text_replacement_enabled">Zapnuto</string>
+  <string name="text_replacement_default_space">Přidat mezeru po nahrazení textu</string>
+  <string name="text_replacement_default_space_summary">Při nahrazení zkratky mezerníkem vložit také mezeru. Napsaná interpunkce zůstane v textu.</string>
+  <string name="text_replacement_space_mode">Mezera za náhradou</string>
+  <string name="text_replacement_space_use_default">Podle výchozího nastavení</string>
+  <string name="text_replacement_space_add">Přidat mezeru</string>
+  <string name="text_replacement_space_omit">Bez mezery</string>
+  <string name="text_replacement_disabled_preview">Vypnuto · %1$s</string>
+  <string name="text_replacement_edit">Upravit náhradu textu</string>
+  <string name="text_replacement_shortcut">Zkratka</string>
+  <string name="text_replacement_phrase">Náhradní text</string>
+  <string name="text_replacement_save">Uložit</string>
+  <string name="text_replacement_delete">Odstranit</string>
+  <string name="text_replacement_invalid_shortcut">Zadejte jedno slovo o délce nejvýše %1$d znaků.</string>
+  <string name="text_replacement_duplicate">Tato zkratka už má přiřazenou náhradu.</string>
+  <string name="text_replacement_invalid_phrase">Zadejte náhradní text o délce nejvýše %1$d znaků.</string>
+</resources>

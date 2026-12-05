@@ -19,6 +19,10 @@ public class SimplifiedLayoutTest
 {
   private static final String LETTERS = "srcs/layouts/latn_qwerty_cs_en.xml";
   private static final String SYMBOLS = "res/xml/simplified_symbols.xml";
+  private static final String[] SIMPLE_LETTER_LAYOUTS = {
+    LETTERS, "srcs/layouts/latn_qwerty_cs_en_simple.xml",
+    "srcs/layouts/latn_qwertz_en_simple.xml", "srcs/layouts/latn_qwerty_en_simple.xml"
+  };
 
   @Test
   public void bundledLayersHaveDedicatedTargetsAndMatchingSwitchPositions() throws Exception
@@ -38,7 +42,9 @@ public class SimplifiedLayoutTest
     KeyboardData.Row third = letters.rows.get(2);
     assertEquals('c', third.keys.get(3).getKeyValue(0).getChar());
     assertEquals(KeyValue.Editing.COPY, third.keys.get(3).verticalSwipe.getEditing());
+    assertEquals('v', third.keys.get(4).getKeyValue(0).getChar());
     assertEquals(KeyValue.Editing.PASTE, third.keys.get(4).verticalSwipe.getEditing());
+    assertEquals(KeyValue.Event.SWITCH_CLIPBOARD, third.keys.get(4).upwardSwipe.getEvent());
     assertEquals('m', third.keys.get(7).getKeyValue(0).getChar());
     assertEquals(KeyValue.Editing.ACCENT_PREVIOUS_CARON,
         third.keys.get(8).getKeyValue(0).getEditing());
@@ -47,6 +53,7 @@ public class SimplifiedLayoutTest
     KeyboardData.Row symbolBottom = symbols.rows.get(3);
     assertEquals("123", letterBottom.keys.get(0).getKeyValue(0).getString());
     assertEquals("ABC", symbolBottom.keys.get(0).getKeyValue(0).getString());
+    assertEquals(KeyValue.Event.SWITCH_FORWARD, symbolBottom.keys.get(0).getKeyValue(7).getEvent());
     assertEquals(',', letterBottom.keys.get(1).getKeyValue(0).getChar());
     for (KeyboardData.Row row : new KeyboardData.Row[] {letterBottom, symbolBottom})
     {
@@ -83,6 +90,39 @@ public class SimplifiedLayoutTest
     assertEquals(']', letters.rows.get(1).keys.get(4).verticalSwipe.getChar());
     assertEquals('{', letters.rows.get(2).keys.get(5).verticalSwipe.getChar());
     assertEquals('}', letters.rows.get(2).keys.get(6).verticalSwipe.getChar());
+  }
+
+  @Test
+  public void bundledVariantsKeepTheirLetterOrderAccentPolicyAndEditingGestures() throws Exception
+  {
+    for (int i = 0; i < SIMPLE_LETTER_LAYOUTS.length; i++)
+    {
+      KeyboardData layout = parse(read(SIMPLE_LETTER_LAYOUTS[i]));
+      boolean withAccents = i < 2;
+      boolean qwerty = i % 2 == 1;
+      assertEquals(10f, layout.keysWidth, 0.0001f);
+      assertEquals(qwerty ? 'y' : 'z', tap(layout, 0, 5));
+      assertEquals(qwerty ? 'z' : 'y', tap(layout, 2, 1));
+      assertEquals(withAccents,
+          layout.getKeys().containsKey(KeyValue.getKeyByName("accent_previous_acute")));
+      assertEquals(withAccents,
+          layout.getKeys().containsKey(KeyValue.getKeyByName("accent_previous_caron")));
+
+      List<KeyboardData.Key> home = layout.rows.get(1).keys;
+      List<KeyboardData.Key> third = layout.rows.get(2).keys;
+      KeyboardData.Key backspace = third.get(third.size() - 1);
+      assertEquals(withAccents ? 0f : 0.5f, home.get(0).shift, 0f);
+      assertEquals(withAccents ? 1f : 1.5f, third.get(0).width, 0f);
+      assertEquals(withAccents ? 1f : 1.5f, backspace.width, 0f);
+      assertEquals(KeyValue.Editing.DELETE_WORD, backspace.getKeyValue(5).getEditing());
+      assertEquals(KeyValue.Editing.PASTE, third.get(4).verticalSwipe.getEditing());
+      assertEquals(KeyValue.Event.SWITCH_CLIPBOARD, third.get(4).upwardSwipe.getEvent());
+
+      List<KeyboardData.Key> bottom = layout.rows.get(3).keys;
+      assertEquals(KeyValue.Event.SWITCH_FORWARD, bottom.get(0).getKeyValue(7).getEvent());
+      assertEquals(KeyValue.Editing.SPACE_TRACKPAD, bottom.get(2).getKeyValue(0).getEditing());
+      assertEquals(KeyValue.Event.SWITCH_LANGUAGE_FORWARD, bottom.get(2).getKeyValue(7).getEvent());
+    }
   }
 
   @Test

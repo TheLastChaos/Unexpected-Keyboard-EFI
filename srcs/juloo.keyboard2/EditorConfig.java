@@ -41,6 +41,7 @@ public final class EditorConfig
   // Doesn't override [_config.suggestions_enabled].
   public boolean should_show_candidates_view;
   public boolean allow_sentence_correction;
+  public boolean allow_text_replacements;
 
   public EditorConfig() {}
 
@@ -103,6 +104,8 @@ public final class EditorConfig
     initial_sel_end = info.initialSelEnd;
     /* Suggestions */
     should_show_candidates_view = CandidatesView.should_show(info);
+    allow_text_replacements = supportsTextReplacements(info.inputType, options,
+        should_move_cursor_force_fallback);
     allow_sentence_correction = supportsSentenceCorrection(info.inputType, options,
         should_show_candidates_view, should_move_cursor_force_fallback);
   }
@@ -150,8 +153,31 @@ public final class EditorConfig
   {
     // Use the word bar's editor-flag policy, including fields that explicitly
     // request autocorrection alongside NO_SUGGESTIONS.
-    return wordSuggestionsAllowed && !cursorFallback && isProseField(inputType)
-      && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0;
+    return wordSuggestionsAllowed && isProseField(inputType)
+      && supportsTextReplacements(inputType, options, cursorFallback);
+  }
+
+  @SuppressLint("InlinedApi")
+  static boolean supportsTextReplacements(int inputType, int options, boolean cursorFallback)
+  {
+    return !cursorFallback && (options & EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING) == 0
+      && (isProseField(inputType) || isAddressField(inputType));
+  }
+
+  private static boolean isAddressField(int inputType)
+  {
+    if ((inputType & InputType.TYPE_MASK_CLASS) != InputType.TYPE_CLASS_TEXT)
+      return false;
+    switch (inputType & InputType.TYPE_MASK_VARIATION)
+    {
+      case InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS:
+      case InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS:
+      case InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS:
+      case InputType.TYPE_TEXT_VARIATION_URI:
+        return true;
+      default:
+        return false;
+    }
   }
 
   /** Whether the caps state should be updated when input starts. [inputType]

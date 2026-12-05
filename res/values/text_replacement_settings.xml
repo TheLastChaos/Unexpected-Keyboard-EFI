@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="text_replacements_title">Text replacements</string>
+  <string name="text_replacements_summary">Expand a shortcut after a space or punctuation.</string>
+  <string name="text_replacement_add">Add text replacement</string>
+  <string name="text_replacement_saved">Saved replacements</string>
+  <string name="text_replacement_empty">No saved replacements</string>
+  <string name="text_replacement_enabled">Enabled</string>
+  <string name="text_replacement_default_space">Add a space after replacements</string>
+  <string name="text_replacement_default_space_summary">When Space expands a shortcut, also insert a space. Typed punctuation is kept.</string>
+  <string name="text_replacement_space_mode">Trailing space</string>
+  <string name="text_replacement_space_use_default">Use default</string>
+  <string name="text_replacement_space_add">Add a space</string>
+  <string name="text_replacement_space_omit">No space</string>
+  <string name="text_replacement_disabled_preview">Disabled · %1$s</string>
+  <string name="text_replacement_edit">Edit text replacement</string>
+  <string name="text_replacement_shortcut">Shortcut</string>
+  <string name="text_replacement_phrase">Replacement text</string>
+  <string name="text_replacement_save">Save</string>
+  <string name="text_replacement_delete">Delete</string>
+  <string name="text_replacement_invalid_shortcut">Enter one word with up to %1$d characters.</string>
+  <string name="text_replacement_duplicate">This shortcut already has a replacement.</string>
+  <string name="text_replacement_invalid_phrase">Enter replacement text with up to %1$d characters.</string>
+</resources>

@@ -56,6 +56,17 @@
     </PreferenceScreen>
   </PreferenceCategory>
   <PreferenceCategory android:title="@string/pref_category_typing">
+    <PreferenceScreen android:key="text_replacements_screen" android:title="@string/text_replacements_title"
+      android:summary="@string/text_replacements_summary">
+      <CheckBoxPreference android:key="text_replacement_default_space"
+        android:title="@string/text_replacement_default_space"
+        android:summary="@string/text_replacement_default_space_summary"
+        android:persistent="false"/>
+      <Preference android:key="text_replacement_add" android:title="@string/text_replacement_add"
+        android:persistent="false"/>
+      <PreferenceCategory android:key="text_replacement_entries"
+        android:title="@string/text_replacement_saved"/>
+    </PreferenceScreen>
     <ListPreference android:key="swipe_dist" android:title="@string/pref_swipe_dist_title" android:summary="@string/pref_swipe_dist_summary" android:defaultValue="15" android:entries="@array/pref_swipe_dist_entries" android:entryValues="@array/pref_swipe_dist_values"/>
     <ListPreference android:key="circle_sensitivity" android:title="@string/pref_circle_sensitivity_title" android:summary="%s" android:defaultValue="2" android:entries="@array/pref_circle_sensitivity_entries" android:entryValues="@array/pref_circle_sensitivity_values"/>
     <ListPreference android:key="slider_sensitivity" android:title="@string/pref_slider_sensitivity_title" android:summary="%s" android:defaultValue="30" android:entries="@array/pref_slider_sensitivity_entries" android:entryValues="@array/pref_slider_sensitivity_values"/>
@@ -104,6 +115,9 @@
     <juloo.keyboard2.prefs.SlideBarPreference android:key="custom_border_line_width" android:title="@string/pref_border_width_title" android:summary="%sdp" android:defaultValue="0" min="0" max="5" android:dependency="border_config"/>
   </PreferenceCategory>
   <PreferenceCategory android:title="@string/pref_category_clipboard">
+    <ListPreference android:key="clipboard_history_count" android:title="@string/pref_clipboard_history_count"
+      android:summary="%s" android:defaultValue="6" android:entries="@array/pref_clipboard_history_counts"
+      android:entryValues="@array/pref_clipboard_history_counts"/>
     <ListPreference android:key="clipboard_history_duration" android:title="@string/pref_clipboard_history_duration" android:summary="%s" android:defaultValue="5" android:entries="@array/pref_clipboard_duration_entries" android:entryValues="@array/pref_clipboard_duration_values"/>
   </PreferenceCategory>
 </PreferenceScreen>

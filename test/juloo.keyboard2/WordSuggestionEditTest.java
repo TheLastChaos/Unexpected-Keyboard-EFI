@@ -4,6 +4,7 @@ import android.view.inputmethod.InputConnection;
 import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -34,6 +35,50 @@ public class WordSuggestionEditTest
     assertEquals("Muži už přišli. Děti už odešly. ".length(), editor.cursor);
     assertEquals(Arrays.asList("beginBatchEdit", "deleteSurroundingText", "commitText", "endBatchEdit"),
         editor.calls);
+  }
+
+  @Test
+  public void expandsAndUndoesAMultilineShortcutBeforeExistingText()
+  {
+    Editor editor = new Editor("Send adr to me.", "Send adr".length());
+    TextReplacementEdit edit = TextReplacementEdit.find(
+        Collections.singletonMap("adr", new TextReplacements.Replacement("123 Main Street\nPrague", true)), ",",
+        editor.text, 0, editor.cursor, true);
+    assertNotNull(edit);
+    assertTrue(KeyEventHandler.replace_text_before_caret(
+        editor.connection(), edit.shortcut, edit.inserted, false));
+    assertEquals("Send 123 Main Street\nPrague, to me.", editor.text);
+    assertEquals(edit.cursor, editor.cursor);
+    assertTrue(edit.matches(editor.text, 0, editor.cursor));
+
+    assertTrue(KeyEventHandler.replace_text_before_caret(
+        editor.connection(), edit.inserted, edit.restored, false));
+    assertEquals("Send adr, to me.", editor.text);
+    assertEquals("Send adr,".length(), editor.cursor);
+    assertFalse(edit.matches(editor.text, 0, editor.cursor));
+  }
+
+  @Test
+  public void undoRestoresTheShortcutAndSpaceWithEitherSpacingSetting()
+  {
+    for (boolean appendSpace : new boolean[] {false, true})
+    {
+      Editor editor = new Editor("ss", 2);
+      InputConnection conn = editor.connection();
+      TextReplacementEdit edit = TextReplacementEdit.find(
+          Collections.singletonMap("ss", new TextReplacements.Replacement(":-)", appendSpace)),
+          " ", editor.text, 0, editor.cursor, true);
+      assertNotNull(edit);
+      assertTrue(KeyEventHandler.replace_text_before_caret(conn, edit.shortcut, edit.inserted, false));
+      assertEquals(appendSpace ? ":-) " : ":-)", editor.text);
+      assertTrue(edit.matches(editor.text, 0, editor.cursor));
+
+      assertTrue(KeyEventHandler.replace_text_before_caret(conn, edit.inserted, edit.restored, false));
+      assertEquals("ss ", editor.text);
+      assertEquals(3, editor.cursor);
+      assertTrue(conn.commitText("hello", 1));
+      assertEquals("ss hello", editor.text);
+    }
   }
 
   @Test
