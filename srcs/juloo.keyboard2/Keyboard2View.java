@@ -19,6 +19,8 @@ import android.view.WindowManager;
 import android.view.WindowMetrics;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 public class Keyboard2View extends View
   implements View.OnTouchListener, Pointers.IPointerEventHandler
@@ -26,6 +28,7 @@ public class Keyboard2View extends View
   private KeyboardData _keyboard;
   private boolean _hasCzechCaronKey;
   private boolean _czechRingContext;
+  private String _spacebarLanguage;
 
   /** The key holding the shift key is used to set shift state from
       autocapitalisation. */
@@ -162,6 +165,17 @@ public class Keyboard2View extends View
     if (_czechRingContext != ring)
     {
       _czechRingContext = ring;
+      invalidate();
+    }
+  }
+
+  void setSuggestionLanguage(String languageTag)
+  {
+    Locale locale = languageTag == null ? null : Locale.forLanguageTag(languageTag);
+    String label = locale == null ? null : locale.getDisplayLanguage(locale);
+    if (!Objects.equals(_spacebarLanguage, label))
+    {
+      _spacebarLanguage = label;
       invalidate();
     }
   }
@@ -483,7 +497,8 @@ public class Keyboard2View extends View
     boolean hasSingleHint = key.verticalSwipe != null && key.upwardSwipe == null;
     float labelHeight = hasSingleHint ? height * 0.72f : height;
     if (key.keys[0] != null)
-      drawLabel(canvas, key.keys[0], x + width / 2f, y, labelHeight, isKeyDown, theme);
+      drawLabel(canvas, key.keys[0], x + width / 2f, y, width, labelHeight,
+          isKeyDown, theme);
     if (key.verticalSwipe != null)
     {
       if (key.upwardSwipe != null)
@@ -563,14 +578,31 @@ public class Keyboard2View extends View
   }
 
   private void drawLabel(Canvas canvas, KeyValue kv, float x, float y,
-      float keyH, boolean isKeyDown, Theme.Computed.Key tc)
+      float keyW, float keyH, boolean isKeyDown, Theme.Computed.Key tc)
   {
     kv = modifyKey(kv, _mods);
     if (kv == null)
       return;
+    // Replace the default space glyph while keeping custom labels and modifier labels.
+    boolean showLanguage = _spacebarLanguage != null && "\uE00D".equals(kv.getString())
+        && kv.getKind() == KeyValue.Kind.Editing
+        && (kv.getEditing() == KeyValue.Editing.SPACE_BAR ||
+            kv.getEditing() == KeyValue.Editing.SPACE_TRACKPAD);
     float textSize = scaleTextSize(kv, true);
-    Paint p = tc.label_paint(kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT), labelColor(kv, isKeyDown, false), textSize);
-    canvas.drawText(getKeyLabel(kv), x, (keyH - p.ascent() - p.descent()) / 2f + y, p);
+    Paint p = tc.label_paint(!showLanguage && kv.hasFlagsAny(KeyValue.FLAG_KEY_FONT),
+        showLanguage && !isKeyDown ? _theme.labelColor : labelColor(kv, isKeyDown, false),
+        textSize);
+    String label = showLanguage ? _spacebarLanguage : getKeyLabel(kv);
+    if (showLanguage)
+    {
+      float availableWidth = keyW - 2 * _config.keyPadding;
+      if (availableWidth <= 0)
+        return;
+      float labelWidth = p.measureText(label);
+      if (labelWidth > availableWidth)
+        p.setTextSize(textSize * availableWidth / labelWidth);
+    }
+    canvas.drawText(label, x, (keyH - p.ascent() - p.descent()) / 2f + y, p);
   }
 
   private void drawSubLabel(Canvas canvas, KeyValue kv, float x, float y,

@@ -75,6 +75,10 @@ converted the transducer to INT8 ONNX. This fork uses the same exported files.
 
 ### Word suggestions and sentence corrections
 
+The spacebar shows the active suggestion language as you type. Swipe up or
+down on it to switch languages. The keyboard restores your language choice
+for each of the 20 most recently used apps.
+
 Word suggestions follow the word you're editing, including after a space.
 Install the Czech or English word dictionary for spelling and grammar
 suggestions. The optional offline sentence model packs offer full sentence

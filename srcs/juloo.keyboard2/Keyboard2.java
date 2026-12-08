@@ -9,6 +9,7 @@ import android.inputmethodservice.InputMethodService;
 import android.os.Build.VERSION;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.UserManager;
 import android.text.InputType;
 import android.util.Log;
 import android.util.LogPrinter;
@@ -52,6 +53,9 @@ public class Keyboard2 extends InputMethodService
   private boolean _input_view_active;
   private boolean _show_sentence_area;
   private String _sentence_language;
+  private String _editor_package;
+  private SharedPreferences _app_language_preferences;
+  private AppLanguageHistory _app_languages;
   private NavigableMap<String, String> _suggestion_languages;
   /** If not 'null', the layout to use instead of [_config.current_layout]. */
   private KeyboardData _currentSpecialLayout;
@@ -210,6 +214,7 @@ public class Keyboard2 extends InputMethodService
   {
     _dictation.cancel();
     _input_view_active = false;
+    _editor_package = null;
     if (_sentence_correction != null)
       _sentence_correction.setActive(false);
     if (_keyeventhandler != null)
@@ -232,6 +237,7 @@ public class Keyboard2 extends InputMethodService
   {
     _keyboard_container_view = (ViewGroup)inflate_view(R.layout.keyboard);
     _keyboard_layout_view = (Keyboard2View)_keyboard_container_view.findViewById(R.id.keyboard_view);
+    _keyboard_layout_view.setSuggestionLanguage(_sentence_language);
     _candidates_view = (CandidatesView)_keyboard_container_view.findViewById(R.id.candidates_view);
     _candidates_view.setSentenceWidthChangeListener(_sentence_correction::invalidate);
     _dictation.attach(_keyboard_container_view.findViewById(R.id.dictation_controls));
@@ -267,7 +273,6 @@ public class Keyboard2 extends InputMethodService
     DeviceLocales.Loc subtype = _config.device_locales.default_;
     String subtypeTag = subtype == null ? null : subtype.lang_tag;
     String deviceLanguage = Locale.getDefault().getLanguage();
-    _sentence_language = SentenceLanguage.resolve(selected, subtypeTag, deviceLanguage);
 
     String subtypeDictionary = subtype == null ? null : subtype.dictionary;
     Set<String> installed = _dictionaries.get_installed();
@@ -279,17 +284,47 @@ public class Keyboard2 extends InputMethodService
         installed.contains(selected) ? selected : subtypeDictionary);
     _config.should_offer_language_switch = _suggestion_languages.size() > 1;
 
+    String remembered = _app_languages == null ? null : _app_languages.get(_editor_package);
+    String rememberedLanguage = SentenceLanguage.primaryLanguage(remembered);
+    if (rememberedLanguage != null && _suggestion_languages.containsKey(rememberedLanguage))
+      selected = installed.contains(remembered) ? remembered : _suggestion_languages.get(rememberedLanguage);
+    _sentence_language = SentenceLanguage.resolve(selected, subtypeTag, deviceLanguage);
+    _keyboard_layout_view.setSuggestionLanguage(_sentence_language);
+
     String dictionary = selected == null ? subtypeDictionary : selected;
     if (!installed.contains(dictionary))
       dictionary = _sentence_language == null ? null : _suggestion_languages.get(_sentence_language);
     _dictionaries.set_current_dictionary(_config, installed.contains(dictionary) ? dictionary : null);
   }
 
+  private void loadAppLanguages()
+  {
+    if (_app_languages != null)
+      return;
+    if (VERSION.SDK_INT >= 24)
+    {
+      UserManager manager = getSystemService(UserManager.class);
+      if (manager == null || !manager.isUserUnlocked() || isDeviceProtectedStorage())
+        return;
+    }
+    _app_language_preferences = getSharedPreferences("app_languages", MODE_PRIVATE);
+    _app_languages = new AppLanguageHistory(_app_language_preferences.getString("recent", ""));
+  }
+
+  private void rememberAppLanguage(String choice)
+  {
+    _app_languages.remember(_editor_package, choice);
+    _app_language_preferences.edit().putString("recent", _app_languages.serialize()).apply();
+  }
+
   /** Remember and apply the dictionary chosen by the user for the current
       context. */
   private void select_dictionary(String dict_name)
   {
-    _dictionaries.set_selected(_config, dict_name);
+    if (_app_languages != null && _editor_package != null)
+      rememberAppLanguage(dict_name);
+    else
+      _dictionaries.set_selected(_config, dict_name);
     refresh_current_dictionary();
     refresh_candidates_view();
   }
@@ -371,8 +406,15 @@ public class Keyboard2 extends InputMethodService
   {
     _sentence_correction.setActive(false);
     _input_view_active = true;
+    _editor_package = info.packageName;
+    loadAppLanguages();
     _config.editor_config.refresh(info, getResources());
     refresh_config();
+    if (_app_languages != null && _editor_package != null)
+    {
+      String choice = _config.current_dictionary_name;
+      rememberAppLanguage(choice == null ? _sentence_language : choice);
+    }
     if (!restarting || !_symbols_page || _config.editor_config.numeric_layout)
     {
       _symbols_page = false;
